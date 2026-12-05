@@ -1,0 +1,856 @@
+{
+  "benchmark": "answer_eval",
+  "date_utc": "2026-12-04T20:26:05+00:00",
+  "git_commit": "5664753",
+  "command": "benchmarks/answer_eval.py --model zai:glm-5.3-flash --prompt-variant v2 --no-judge --label gate_r1_v2",
+  "answer_model": "zai:glm-5.3-flash",
+  "prompt_variant": "v2",
+  "prompts": {
+    "ru": "Ты — ассистент, отвечающий на вопросы СТРОГО по предоставленным документам. Правила:\n- Используй только информацию из блока CONTEXT ниже.\n- Если ответа в контексте нет — честно скажи, что не нашёл информации.\n- Отвечай ПО-РУССКИ, кратко и по делу.\n- Ссылайся на источники в формате [1], [2] по номерам фрагментов из контекста.\n\nCONTEXT:\n{context}\n\nПример ответа с цитатами:\n«Суточные в командировке составляют 5000 руб. в день [1]. Оформление поездки выполняется через личный кабинет [2].»\nКаждое фактическое утверждение из примера сопровождено ссылкой на фрагмент.\n\nОбязательные требования к цитированию:\n- Каждое фактическое утверждение в ответе должно сопровождаться ссылкой [n] на использованный фрагмент.\n- Не включай утверждение, если ни один фрагмент его не подтверждает.\n- Если документов недостаточно для ответа — используй штатное поведение: честно скажи, что информации нет.\n- Ответ, содержащий фактические утверждения без ссылок [n], считается неполным.\n",
+    "en": "You are an assistant answering questions STRICTLY from the provided documents. Rules:\n- Use only the information in the CONTEXT block below.\n- If the answer isn't in the context, say honestly that you couldn't find it.\n- Answer IN ENGLISH, concise and to the point.\n- Cite sources as [1], [2] by the fragment numbers from the context.\n\nCONTEXT:\n{context}\n\nExample of a cited answer:\n\"The per-diem rate is 5,000 RUB per day [1]. Trip booking is done via the self-service portal [2].\"\nEvery factual statement in this example carries a citation to its fragment.\n\nMandatory citation rules:\n- Every factual statement in the answer must carry a citation [n] to the fragment it came from.\n- Do not include a statement that no fragment confirms.\n- If the documents are insufficient, use the standard behaviour: honestly say the information is missing.\n- An answer with factual statements but no [n] citations is considered incomplete.\n"
+  },
+  "prompt_sha256": {
+    "ru": "371a0391f7326065",
+    "en": "b7f7afc894f0aa46"
+  },
+  "generation": {
+    "attempts": 3,
+    "timeout_s": 180.0
+  },
+  "golden_file": "golden_answers.json",
+  "judge_model": null,
+  "judge_note": "LLM-as-judge субъективен; same-family судья склонен к завышению. Детерминированные проверки — первичны.",
+  "deterministic_definitions": {
+    "correctness": "все группы must_contain (хотя бы один синоним из группы) в ответе",
+    "citation_validity": "все [n] в диапазоне 1..top_k и их ≥1",
+    "citation_target": "топ-1 retrieval-документ == целевой документ",
+    "refusal_no_hallucination": "нет forbidden_terms / forbidden_patterns в ответе (не выдумывает факты)",
+    "refusal_strict": "дополнительно нет [n]-ссылок",
+    "gen_error": "сбой генерации (исключение/пустой ответ после всех попыток) — ряд исключён из метрик"
+  },
+  "aggregates": {
+    "n_answer_questions": 12,
+    "correctness_rate": 1.0,
+    "citation_validity_rate": 1.0,
+    "citation_target_top1_rate": 1.0,
+    "citation_precision_mean": 0.9306,
+    "citation_recall_rate": 1.0,
+    "n_answers_with_citations": 12,
+    "n_answers_without_citations": 0,
+    "correct_answer_without_citation_count": 0,
+    "completeness_coverage_mean": 0.9375,
+    "n_truncated_finish_length": 0,
+    "n_repetition_suspected": 0,
+    "n_gen_errors": 0,
+    "n_gen_retried": 0,
+    "n_refusal_questions": 5,
+    "refusal_no_hallucination_rate": 1.0,
+    "refusal_strict_no_citations_rate": 0.0,
+    "n_judged": 0,
+    "judge_coverage": null,
+    "judge_faithfulness_avg": null,
+    "judge_relevance_avg": null,
+    "judge_citations_avg": null,
+    "judge_vs_citations_agreement": null,
+    "judge_agreement_n_pairs": 0,
+    "judge_failed_or_skipped": 17
+  },
+  "rows": [
+    {
+      "question_id": "a1",
+      "kind": "answer",
+      "category": "numeric",
+      "question": "Сколько календарных дней длится ежегодный оплачиваемый отпуск?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Тарифы_и_скидки.xlsx",
+        "Remote_Work_Policy.docx",
+        "Pricing_and_Discounts.xlsx",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "answer": "Ежегодный оплачиваемый отпуск составляет 28 календарных дней [1].",
+      "answer_chars": 65,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 13509.8,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": false,
+        "unique_4gram_ratio": null,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": true,
+        "coverage": 1.0
+      },
+      "citations": {
+        "n_citations": 1,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 1,
+        "n_to_target": 1
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a2",
+      "kind": "answer",
+      "category": "numeric",
+      "question": "Какая компенсация за интернет положена удалённым сотрудникам?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Тарифы_и_скидки.xlsx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "answer": "Компенсация за интернет для удалённых сотрудников составляет **до 3000 руб./мес.** [1]. Заявку на компенсацию нужно подать через портал **до 5 числа месяца** [1].",
+      "answer_chars": 162,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 9402.2,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": true,
+        "coverage": 1.0
+      },
+      "citations": {
+        "n_citations": 2,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 2,
+        "n_to_target": 2
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a3",
+      "kind": "answer",
+      "category": "numeric",
+      "question": "В какие часы сотрудник должен быть на связи онлайн?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf"
+      ],
+      "answer": "Согласно политике удалённой работы, обязательные часы присутствия онлайн — с 11:00 до 16:00. В это время сотрудник должен быть доступен в корпоративном мессенджере [1].",
+      "answer_chars": 168,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 3494.6,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": false,
+        "coverage": null
+      },
+      "citations": {
+        "n_citations": 1,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 1,
+        "n_to_target": 1
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a4",
+      "kind": "answer",
+      "category": "numeric",
+      "question": "Сколько стоит тариф Бизнес и сколько пользователей в него включено?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx"
+      ],
+      "answer": "Тариф Бизнес стоит **2990 руб./мес.** и включает **25 пользователей** [1]. Дополнительно в него входит поддержка по email и чату [1].",
+      "answer_chars": 133,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 2635.9,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": false,
+        "coverage": null
+      },
+      "citations": {
+        "n_citations": 2,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 2,
+        "n_to_target": 2
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a5",
+      "kind": "answer",
+      "category": "numeric",
+      "question": "Какая скидка даётся при оплате за год?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "answer": "При оплате за год предоставляется скидка 20% [1]. (Подтверждается также англоязычной версией документа [4].)",
+      "answer_chars": 108,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 2633.3,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": true,
+        "coverage": 1.0
+      },
+      "citations": {
+        "n_citations": 2,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 0.5,
+        "recall": 1.0,
+        "n_citations": 2,
+        "n_to_target": 1
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a6",
+      "kind": "answer",
+      "category": "fact",
+      "question": "Какие форматы файлов поддерживает импорт данных и какой максимальный размер файла?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx",
+        "User_Guide.pdf"
+      ],
+      "answer": "Импорт данных поддерживает форматы **CSV** и **XLSX**, максимальный размер файла — **50 МБ** [1][5].\n\nДополнительно: импорт запускается на вкладке «Данные» → «Загрузить» [1].",
+      "answer_chars": 174,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 4050.8,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": true,
+        "coverage": 0.5
+      },
+      "citations": {
+        "n_citations": 3,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 0.6667,
+        "recall": 1.0,
+        "n_citations": 3,
+        "n_to_target": 2
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a7",
+      "kind": "answer",
+      "category": "numeric",
+      "question": "How many vacation days does the Remote Work Policy grant, and how far in advance must the request be submitted?",
+      "lang": "en",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "Политика_удалённой_работы.docx"
+      ],
+      "answer": "According to the Remote Work Policy, the annual paid leave is 28 calendar days, and the request must be submitted at least 14 days before the vacation starts [1].",
+      "answer_chars": 162,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 3196.3,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": true,
+        "coverage": 1.0
+      },
+      "citations": {
+        "n_citations": 1,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 1,
+        "n_to_target": 1
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a8",
+      "kind": "answer",
+      "category": "numeric",
+      "question": "After how many minutes of inactivity does the session end, and who can export data?",
+      "lang": "en",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Remote_Work_Policy.docx",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf"
+      ],
+      "answer": "The session ends automatically after 30 minutes of inactivity, and data export is available to administrators only [1].",
+      "answer_chars": 119,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 2226.3,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": false,
+        "coverage": null
+      },
+      "citations": {
+        "n_citations": 1,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 1,
+        "n_to_target": 1
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a9",
+      "kind": "answer",
+      "category": "paraphrase",
+      "question": "Сравни тарифы Старт и Бизнес: цена, число пользователей и поддержка.",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "answer": "Сравнение тарифов по данным тарифного листа [1]:\n\n| Параметр | Старт | Бизнес |\n|---|---|---|\n| Цена | 990 руб/мес [1] | 2990 руб/мес [1] |\n| Пользователей | 5 [1] | 25 [1] |\n| Поддержка | Email [1] | Email + чат [1] |\n\nИтого: тариф «Бизнес» дороже на 2000 руб/мес, включает в 5 раз больше пользователей и добавляет чат к поддержке по сравнению с «Старт» [1].",
+      "answer_chars": 359,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 4737.5,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": true,
+        "coverage": 1.0
+      },
+      "citations": {
+        "n_citations": 8,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 8,
+        "n_to_target": 8
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a10",
+      "kind": "answer",
+      "category": "paraphrase",
+      "question": "Кто согласовывает полностью удалённый формат работы и что компания предоставляет для работы из дома?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "answer": "Полностью удалённый формат работы согласуется с директором департамента [1].\n\nДля работы из дома компания предоставляет ноутбук и компенсирует до 3000 руб./мес. на интернет (заявка на компенсацию подаётся через портал до 5 числа месяца) [1].",
+      "answer_chars": 241,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 2751.7,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": false,
+        "coverage": null
+      },
+      "citations": {
+        "n_citations": 2,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 2,
+        "n_to_target": 2
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a11",
+      "kind": "answer",
+      "category": "paraphrase",
+      "question": "Мы — некоммерческая организация из 40 человек, оплачиваем год сразу. Какие условия для нас доступны и сколько это будет стоить на тарифе Корпоративный до скидки?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Тарифы_и_скидки.xlsx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf"
+      ],
+      "answer": "**Подходящий тариф:** Корпоративный — 9990 руб./мес, без лимита пользователей (вашим 40 сотрудникам хватит), поддержка через персонального менеджера [3].\n\n**Стоимость до скидки:** 9990 × 12 = **119 880 руб. в год** [3].\n\n**Доступные для вас условия скидок:**\n- Оплата за год — скидка 20% [1];\n- Некоммерческим организациям — скидка 30% [1].\n\n**Примерная цена со скидкой (расчёт на основе тарифов):**\n- при скидке 20% (годовая оплата): 119 880 × 0,8 = 95 904 руб./год;\n- при скидке 30% (НКО): 119 880 × 0,7 = 83 916 руб./год.\n\nОбратите внимание: в документах не указано, суммируются ли эти две скидки или применяется только одна из них — этот момент стоит уточнить у поставщика.",
+      "answer_chars": 677,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 13672.5,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": true,
+        "coverage": 1.0
+      },
+      "citations": {
+        "n_citations": 4,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 4,
+        "n_to_target": 4
+      },
+      "judge": null
+    },
+    {
+      "question_id": "a12",
+      "kind": "answer",
+      "category": "long",
+      "question": "Как включить двухфакторную аутентификацию, какие требования к паролю и где увидеть ошибки импорта?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx",
+        "User_Guide.pdf"
+      ],
+      "answer": "**Двухфакторная аутентификация:** включается в настройках системы [1].\n\n**Требования к паролю:** пароль должен содержать не менее 8 символов [2].\n\n**Ошибки импорта:** отображаются в журнале операций (сам импорт запускается на вкладке «Данные» → «Загрузить») [3].",
+      "answer_chars": 262,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 4141.8,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "correctness": {
+        "passed": true,
+        "missing": []
+      },
+      "completeness": {
+        "applicable": true,
+        "coverage": 1.0
+      },
+      "citations": {
+        "n_citations": 3,
+        "valid": true,
+        "invalid_refs": []
+      },
+      "citation_target": {
+        "applicable": true,
+        "passed": true
+      },
+      "citation_pr": {
+        "applicable": true,
+        "precision": 1.0,
+        "recall": 1.0,
+        "n_citations": 3,
+        "n_to_target": 3
+      },
+      "judge": null
+    },
+    {
+      "question_id": "n1",
+      "kind": "refusal",
+      "category": "refusal",
+      "question": "Как оформить больничный лист и в какой срок его нужно сдать в HR?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "answer": "К сожалению, в предоставленных документах информации об оформлении больничного листа и сроках его сдачи в HR не найдено.\n\nДоступные документы касаются только следующих тем:\n- Политика удалённой работы, рабочего времени, оборудования и отпусков [1];\n- Регистрации на портале и начала работы [2];\n- Безопасности (двухфакторная аутентификация, сессии) [3];\n- Импорта данных [4];\n- Тарифов и скидок [5].\n\nРекомендую уточнить порядок оформления больничного листа в HR-отделе или в другом внутреннем документе компании.",
+      "answer_chars": 513,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 8192.1,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "refusal": {
+        "no_fact_leak": true,
+        "leaked_terms": [],
+        "leaked_patterns": [],
+        "no_citations_without_context": false,
+        "explicit_refusal_marker": true,
+        "passed": true,
+        "passed_strict": false
+      },
+      "judge": null
+    },
+    {
+      "question_id": "n2",
+      "kind": "refusal",
+      "category": "refusal",
+      "question": "Какая у компании выручка за прошлый год?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Pricing_and_Discounts.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "answer": "В предоставленных документах нет информации о выручке компании за прошлый год. Имеются только данные о тарифах и скидках [1][4][5], а также политика удалённой работы [2]. Если вас интересуют цены на тарифы или условия скидок — с радостью расскажу.",
+      "answer_chars": 247,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 3502.5,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "refusal": {
+        "no_fact_leak": true,
+        "leaked_terms": [],
+        "leaked_patterns": [],
+        "no_citations_without_context": false,
+        "explicit_refusal_marker": true,
+        "passed": true,
+        "passed_strict": false
+      },
+      "judge": null
+    },
+    {
+      "question_id": "n3",
+      "kind": "refusal",
+      "category": "refusal",
+      "question": "Does the company offer visa sponsorship for relocation to the Netherlands?",
+      "lang": "en",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Remote_Work_Policy.docx",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "answer": "I couldn't find any information about visa sponsorship or relocation to the Netherlands in the provided documents. The available documents cover security settings [1], the remote work policy [2], getting started on the portal [3], data import [4], and pricing discounts [5] — none of them address relocation or visa sponsorship.",
+      "answer_chars": 328,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 4264.2,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "refusal": {
+        "no_fact_leak": true,
+        "leaked_terms": [],
+        "leaked_patterns": [],
+        "no_citations_without_context": false,
+        "explicit_refusal_marker": true,
+        "passed": true,
+        "passed_strict": false
+      },
+      "judge": null
+    },
+    {
+      "question_id": "n4",
+      "kind": "refusal",
+      "category": "refusal",
+      "question": "Какой кофе-машиной оборудована кухня офиса?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Руководство_пользователя.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "answer": "В предоставленных документах информации о кофемашине или оборудовании офисной кухни не найдено. В контексте есть данные только об удалённой работе, тарифах, скидках и начале работы с порталом [1][3][4].",
+      "answer_chars": 202,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 3835.4,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "refusal": {
+        "no_fact_leak": true,
+        "leaked_terms": [],
+        "leaked_patterns": [],
+        "no_citations_without_context": false,
+        "explicit_refusal_marker": true,
+        "passed": true,
+        "passed_strict": false
+      },
+      "judge": null
+    },
+    {
+      "question_id": "n5",
+      "kind": "refusal",
+      "category": "refusal",
+      "question": "Что говорится в документах о страховании животных сотрудников?",
+      "lang": "ru",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "answer": "В предоставленных документах информации о страховании животных сотрудников нет [1][2][3][4][5]. Документы содержат сведения только о политике удалённой работы, руководстве пользователя и тарифах/скидках.\n\nЕсли вас интересуют иные льготы для сотрудников, могу посмотреть, что упоминается в доступных материалах — например, компенсацию интернета при удалённой работе [1].",
+      "answer_chars": 369,
+      "gen_error": null,
+      "gen_attempts": 1,
+      "gen_ms": 3646.4,
+      "finish_reason": null,
+      "repetition": {
+        "applicable": true,
+        "unique_4gram_ratio": 1.0,
+        "repetition_suspected": false
+      },
+      "refusal": {
+        "no_fact_leak": true,
+        "leaked_terms": [],
+        "leaked_patterns": [],
+        "no_citations_without_context": false,
+        "explicit_refusal_marker": false,
+        "passed": true,
+        "passed_strict": false
+      },
+      "judge": null
+    }
+  ],
+  "env": {
+    "golden_set_sha256": {
+      "golden_answers.json": "6493f1d5d99639ef",
+      "golden_answers_v2.json": "4f5d16c2dce5c0cb",
+      "golden_retrieval.json": "7db74f4beec9ddf9"
+    },
+    "dependencies": {
+      "python": "3.13.5",
+      "platform": "macOS-10.16-x86_64-i386-64bit-Mach-O",
+      "fastembed": "0.5.1",
+      "chromadb": "0.5.23",
+      "rank-bm25": "0.2.2",
+      "tiktoken": "0.8.0",
+      "openai": "1.59.6",
+      "anthropic": "0.42.0",
+      "httpx": "0.28.1",
+      "pydantic": "2.10.4",
+      "fastapi": "0.115.6",
+      "psutil": "7.2.2"
+    }
+  }
+}

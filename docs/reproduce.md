@@ -37,10 +37,10 @@ Demo documents: `curl -X POST http://localhost:8000/api/documents/demo`.
 
 ```bash
 cd backend
-.venv/bin/pytest -q                # full suite (260; ~15–20 s, no network)
+.venv/bin/pytest -q                # full suite (291; no network)
 ```
 
-Result: `260 passed`. No live-API tests in the suite (the `live` marker in
+Result: `291 passed`. No live-API tests in the suite (the `live` marker in
 pytest.ini is reserved and excluded by default: `-m 'not live'`).
 
 ## 4. Retrieval evaluation (dense / bm25 / hybrid)
@@ -85,21 +85,41 @@ rerank p50 ≈ 6–7 s (the degradation is the reason for rejection, see ADR-002
 ## 6. Answer evaluation (live GLM — paid API)
 
 Source: `benchmarks/answer_eval.py`; requires `ZAI_API_KEY` in `backend/.env`.
-Cost: ~17 answer+judge requests per run (pennies, but not zero).
+Cost: up to 25 answer requests (+ up to 25 judge requests) per held-out run
+(pennies, but not zero).
 
 ```bash
 cd backend
-# held-out v2 (8 answer + 3 negative): GLM-5.3-flash answers + GLM-4.5-flash judge
+# held-out v2 (20 answer + 5 negative): GLM-5.3-flash answers + GLM-4.5-flash judge;
+# prompt = production (--prompt-variant prod, the default)
 WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/answer_eval.py \
   --model zai:glm-5.3-flash --judge zai:glm-4.5-flash --golden golden_answers_v2.json
+# prompt variants — deterministic gate without a judge. In the artifacts the
+# prompt_sha256 of different variants must differ: identical hashes mean the
+# variants were not actually compared (ADR-004)
+WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/answer_eval.py \
+  --model zai:glm-5.3-flash --prompt-variant v0 --no-judge --label dev_v0
+# gate verdict from saved runs (rounds of one variant are averaged; a
+# comparison whose variants share a prompt fingerprint is refused):
+WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/citation_gate.py \
+  --glob "../results/*_answer_eval_gate_r*_v*.json"
 # free re-evaluation of saved answers (no LLM):
 WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/answer_eval.py \
-  --answers-from ../results/<file>_local_answers_*.json --golden golden_answers_v2.json --no-judge
+  --answers-from ../results/<file>.json --golden golden_answers_v2.json --no-judge
 ```
 
-Artifact: `results/<ts>_answer_eval_*.json` (+ csv). Expected (held-out v2,
-GLM-5.3-flash): correctness 1.0, citations 8/8, refusal 3/3 — **small sample
-(8+3): a direction, not proof**.
+Artifact: `results/<ts>_answer_eval_*.json` (+ csv): deterministic aggregates,
+`n_gen_errors`, `judge_coverage`, the applied prompts and `prompt_sha256`.
+
+Gate on dev (GLM-5.3-flash, 2026-12-04, V0/V1/V2 × 2 rounds, variants
+applied): every variant 12/12 correctness and 12/12 citation coverage →
+verdict **V0** (`results/20261205_002659_citation_gate_dev_glm_2rounds.json`).
+Held-out 20+5, V0 vs V2: 20/20 correctness, 20/20 coverage, refusal 5/5 for
+both → verdict V0
+(`results/20261205_002658_citation_gate_heldout_glm.json`). **Small sample:
+a direction, not proof.** The 2026-11-11 runs labelled V0/V1/V2 are not a
+variant comparison and are marked `invalidated_prompt_variant_not_applied`
+(ADR-004).
 
 ## 7. SQL migration (workspace backfill + NOT NULL)
 
@@ -209,10 +229,10 @@ WORKSPACE_AUTH_MODE=demo .venv/bin/uvicorn app.main:app --reload --port 8000
 
 ```bash
 cd backend
-.venv/bin/pytest -q                # полный suite (260; ~15–20 с, сеть не нужна)
+.venv/bin/pytest -q                # полный suite (291; сеть не нужна)
 ```
 
-Результат: `260 passed`. Live-API тестов в suite нет (маркер `live` в
+Результат: `291 passed`. Live-API тестов в suite нет (маркер `live` в
 pytest.ini зарезервирован и исключён по умолчанию: `-m 'not live'`).
 
 ## 4. Retrieval evaluation (dense / bm25 / hybrid)
@@ -257,21 +277,42 @@ rerank p50 ≈ 6–7 s (метрика деградации — основани
 ## 6. Answer evaluation (live GLM — платный API)
 
 Источник: `benchmarks/answer_eval.py`; требует `ZAI_API_KEY` в `backend/.env`.
-Стоимость: ~17 запросов answer+judge на прогон (копейки, но не ноль).
+Стоимость: до 25 запросов-ответов (+ до 25 запросов судьи) на прогон held-out
+(копейки, но не ноль).
 
 ```bash
 cd backend
-# held-out v2 (8 answer + 3 negative): ответы GLM-5.3-flash + судья GLM-4.5-flash
+# held-out v2 (20 answer + 5 negative): ответы GLM-5.3-flash + судья GLM-4.5-flash;
+# промпт = production (--prompt-variant prod, по умолчанию)
 WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/answer_eval.py \
   --model zai:glm-5.3-flash --judge zai:glm-4.5-flash --golden golden_answers_v2.json
+# варианты промпта — детерминированный gate без судьи. В артефактах prompt_sha256
+# разных вариантов обязан различаться: одинаковые отпечатки означают, что варианты
+# на самом деле не сравнивались (ADR-004)
+WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/answer_eval.py \
+  --model zai:glm-5.3-flash --prompt-variant v0 --no-judge --label dev_v0
+# вердикт gate по сохранённым прогонам (раунды варианта усредняются;
+# сравнение с одинаковым отпечатком промпта у вариантов отклоняется):
+WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/citation_gate.py \
+  --glob "../results/*_answer_eval_gate_r*_v*.json"
 # бесплатная переоценка сохранённых ответов (без LLM):
 WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/answer_eval.py \
-  --answers-from ../results/<файл>_local_answers_*.json --golden golden_answers_v2.json --no-judge
+  --answers-from ../results/<файл>.json --golden golden_answers_v2.json --no-judge
 ```
 
-Артефакт: `results/<ts>_answer_eval_*.json` (+ csv). Ожидаемо (held-out v2,
-GLM-5.3-flash): correctness 1.0, citations 8/8, refusal 3/3 — **выборка мала
-(8+3), направление, не доказательство**.
+Артефакт: `results/<ts>_answer_eval_*.json` (+ csv): детерминированные
+агрегаты, `n_gen_errors`, `judge_coverage`, применённые промпты и
+`prompt_sha256`.
+
+Gate на dev (GLM-5.3-flash, 2026-12-04, V0/V1/V2 × 2 раунда, варианты
+применены): у каждого варианта correctness 12/12 и citation coverage 12/12 →
+вердикт **V0** (`results/20261205_002659_citation_gate_dev_glm_2rounds.json`).
+Held-out 20+5, V0 против V2: correctness 20/20, coverage 20/20, refusal 5/5 у
+обоих → вердикт V0
+(`results/20261205_002658_citation_gate_heldout_glm.json`). **Выборка мала:
+направление, не доказательство.** Прогоны 2026-11-11 с метками V0/V1/V2 — не
+сравнение вариантов, помечены `invalidated_prompt_variant_not_applied`
+(ADR-004).
 
 ## 7. Миграция SQL (workspace backfill + NOT NULL)
 

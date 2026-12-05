@@ -32,17 +32,50 @@ HITS = [
 
 
 class TestPromptVariants:
-    def test_v0_is_exact_production_prompt(self):
-        """Регрессия: V0 обязан быть точной копией production prompt — иначе
-        «baseline» эксперимента измеряет не то, что работает в приложении."""
-        variants = build_variants()
-        assert variants["V0"] == dict(rag.SYSTEM_PROMPTS)
-        assert variants["V0"]["ru"] == rag.SYSTEM_PROMPT_RU
-        assert variants["V0"]["en"] == rag.SYSTEM_PROMPT_EN
+    def test_v0_is_frozen_baseline(self):
+        """V0 — замороженный baseline (production prompt до Stage 4C), а не
+        чтение из rag.py: иначе после любого изменения production «baseline»
+        эксперимента меняется сам и сравнивает промпт с самим собой."""
+        v0 = build_variants()["V0"]
+        assert v0["ru"] == (
+            "Ты — ассистент, отвечающий на вопросы СТРОГО по предоставленным документам. Правила:\n"
+            "- Используй только информацию из блока CONTEXT ниже.\n"
+            "- Если ответа в контексте нет — честно скажи, что не нашёл информации.\n"
+            "- Отвечай ПО-РУССКИ, кратко и по делу.\n"
+            "- Ссылайся на источники в формате [1], [2] по номерам фрагментов из контекста.\n"
+            "\nCONTEXT:\n{context}\n"
+        )
+        assert v0["en"] == (
+            "You are an assistant answering questions STRICTLY from the provided documents. Rules:\n"
+            "- Use only the information in the CONTEXT block below.\n"
+            "- If the answer isn't in the context, say honestly that you couldn't find it.\n"
+            "- Answer IN ENGLISH, concise and to the point.\n"
+            "- Cite sources as [1], [2] by the fragment numbers from the context.\n"
+            "\nCONTEXT:\n{context}\n"
+        )
+
+    def test_production_prompt_is_a_measured_variant(self):
+        """Production prompt обязан совпадать с одним из измеренных вариантов
+        (V0 или V2) буква в букву. Пересказ «по мотивам V2», не прошедший
+        эксперимент, в production недопустим — именно так в Stage 4C в rag.py
+        попал ни разу не измеренный промпт."""
+        measured = {vid: p for vid, p in build_variants(with_prod=False).items() if vid in ("V0", "V2")}
+        assert dict(rag.SYSTEM_PROMPTS) in measured.values()
+
+    def test_prod_variant_is_current_rag_prompt(self):
+        assert build_variants()["PROD"] == dict(rag.SYSTEM_PROMPTS)
+
+    def test_variants_are_pairwise_distinct(self):
+        """Разные варианты обязаны давать разные промпты на обоих языках —
+        иначе сравнение вариантов сравнивает промпт с самим собой."""
+        v = build_variants()
+        for lang in ("ru", "en"):
+            assert len({v[vid][lang] for vid in ("V0", "V1", "V2")}) == 3
 
     def test_v1_adds_fewshot_with_citations(self):
         v1 = build_variants()["V1"]
-        assert v1["ru"].startswith(rag.SYSTEM_PROMPT_RU)
+        v0 = build_variants()["V0"]
+        assert v1["ru"].startswith(v0["ru"])
         assert "[1]" in v1["ru"] and "[2]" in v1["ru"]
 
     def test_v2_extends_v1_with_explicit_rules(self):
@@ -162,7 +195,7 @@ class TestDatasetLoading:
 
     def test_heldout_v2_shape(self):
         answers, negatives = load_dataset("golden_answers_v2.json")
-        assert len(answers) == 8 and len(negatives) == 3
+        assert len(answers) == 20 and len(negatives) == 5
         assert all(not q["expected_abstention"] for q in answers)
 
 

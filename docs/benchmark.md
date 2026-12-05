@@ -10,7 +10,8 @@
 | Файл | Что содержит | Происхождение |
 |------|--------------|---------------|
 | `backend/eval/golden_retrieval.json` | 47 двуязычных вопросов (fact / numeric / paraphrase / cross-lingual) с целевым документом на вопрос | Перенесён 1:1 из `backend/scripts/evaluate.py` (GOLDEN), выборка не менялась |
-| `backend/eval/golden_answers.json` | 12 вопросов с эталонными фактами (`must_contain`), 5 negative-вопросов (честный отказ), 4 bench-промпта | Составлен по первоисточнику контента демо-документов `backend/scripts/make_samples.py` |
+| `backend/eval/golden_answers.json` | dev-набор ответов: 12 вопросов с эталонными фактами (`must_contain`), 5 negative-вопросов (честный отказ), 4 bench-промпта | Составлен по первоисточнику контента демо-документов `backend/scripts/make_samples.py` |
+| `backend/eval/golden_answers_v2.json` | held-out набор ответов: 20 answer + 5 negative (a13–a32, n6–n10), схема `queries` с `expected_abstention` | Составлен после прогонов по dev; для выбора промпта не использовался |
 
 ## Формулы и определения метрик
 
@@ -36,16 +37,21 @@
 | finish_reason | `stop` — завершено; `length` — обрезано лимитом (не ошибка) | фиксируется на каждый запрос |
 | cost_usd | `(in/1M)·price_in + (out/1M)·price_out` по usage | прайс фиксируется в артефакте |
 
-**Ответы (детерминированные)** — знаменатель: 12 answer-вопросов / 5 negative:
+**Ответы (детерминированные)** — знаменатель: answer-вопросы без `gen_error` (dev 12, held-out 20) / negative-вопросы (dev 5, held-out 5):
 
 | Метрика | Формула |
 |---|---|
 | correctness | все группы `must_contain` (≥1 синоним из группы, нормализация регистра/ё/разрядов) присутствуют |
 | citation_validity | все `[n]` в диапазоне 1..top_k и их ≥1 |
-| citation precision | доля всех `[n]`-ссылок, ведущих на целевой документ (маппинг n → hits[n-1].filename) |
-| citation recall (coverage) | 1, если хотя бы одна ссылка ведёт на целевой документ |
-| refusal (не выдумывает) | нет ни одного `forbidden_term` в ответе |
+| citation precision | доля всех `[n]`-ссылок, ведущих на целевой документ (маппинг n → hits[n-1].filename); знаменатель — ответы с цитатами. На двуязычном корпусе ссылка на языкового близнеца целевого документа (RU↔EN) считается нецелевой — известное ограничение метрики |
+| citation recall (coverage) | 1, если хотя бы одна ссылка ведёт на целевой документ; знаменатель — все answer-ответы с цитатами |
+| citation coverage rate | доля answer-ответов с coverage = 1. Не дополняется до 1 «долями без цитат»: ответ с цитатами не на целевой документ входит в `n_answers_with_citations`, но coverage у него 0 |
+| n_answers_with / without_citations | счётчики ответов с ≥1 ссылкой `[n]` и без единой |
+| refusal (не выдумывает) | нет `forbidden_terms` (подстроки) и `forbidden_patterns` (regex) в ответе. Маркером не может быть слово из самого вопроса — честный отказ повторяет тему вопроса |
+| explicit_refusal_marker | в отказе есть маркер («не найдено», «отсутствует», «couldn't find»…); диагностическое поле, не критерий |
 | completeness | средняя доля `should_contain`, попавших в ответ |
+| gen_error | сбой генерации (исключение, пустой ответ, таймаут после всех попыток). Ряд исключается из quality-метрик и считается в `n_gen_errors`: сбой API — не «ответ без цитат» |
+| judge_coverage | доля рядов, оценённых судьёй; средние судьи сравнимы только при равной coverage |
 | judge agreement | доля совпадений бинарного вердикта судьи (citations ≥ 4) с citation_validity |
 
 Метрики retrieval и генерации никогда не суммируются и не усредняются вместе.
@@ -192,15 +198,26 @@ cd backend
 .venv/bin/python benchmarks/answer_eval.py --model mock --no-judge
 # оценка готовых ответов локальной модели (кросс-семейный судья — Z.ai):
 .venv/bin/python benchmarks/answer_eval.py --answers-from ../../results/<ts>_local_answers.json --judge zai:glm-5.3-flash
+# сравнение вариантов промпта (детерминированный gate, без судьи):
+.venv/bin/python benchmarks/answer_eval.py --prompt-variant v0 --no-judge --label dev_v0
+.venv/bin/python benchmarks/answer_eval.py --prompt-variant v2 --no-judge --label dev_v2
 ```
+
+`--prompt-variant`: `prod` (по умолчанию — текущий `app/core/rag.py`) | `v0`
+(замороженный baseline) | `v1` | `v2`. Применённый промпт и его sha256
+записываются в артефакт (`prompts`, `prompt_sha256`): у разных вариантов
+отпечатки обязаны различаться — одинаковые означают, что сравнивалось одно и
+то же (дефект Stage 4C, см. ADR-004). Генерация повторяется при исключении,
+пустом ответе или таймауте (`--gen-attempts`, `--gen-timeout`).
 
 Детерминированные проверки (без LLM, воспроизводимы бит-в-бит):
 - **correctness** — все группы эталонных фактов (`must_contain`, синоним-группы,
   нормализация регистра/ё) присутствуют в ответе;
 - **citation_validity** — каждая `[n]`-ссылка в диапазоне 1..top_k и ссылка ≥1;
 - **citation_target** — топ-1 retrieval-документ == целевой документ;
-- **refusal_correct** (negative-вопросы) — в ответе нет forbidden-фактов и нет
-  `[n]`-ссылок (цитировать нечего).
+- **refusal** (negative-вопросы) — в ответе нет выдуманных фактов
+  (`forbidden_terms` / `forbidden_patterns`); strict-вариант (без `[n]`) —
+  отдельное поле, не провал.
 
 LLM-as-judge (субъективная, 1–5): faithfulness / relevance / citations; судья и
 его ограничения фиксируются в результатах. Детерминированные проверки первичны.
@@ -449,5 +466,5 @@ llama-server `-np N` делит суммарный контекст на N сл�
 - Старые прогоны не перезаписываются; невалидные помечаются `status`, а не удаляются.
 - Индекс демо-пака пересобирается с нуля на каждый запуск (`backend/data/eval`).
 - API-ключи в артефакты не попадают (только имена моделей/провайдеров).
-- Быстрые детерминированные тесты (128) — в CI; live-API проверки — CLI-прогоны
+- Быстрые детерминированные тесты (291) — в CI; live-API проверки — CLI-прогоны
   вне pytest (маркер `live` зарезервирован, по умолчанию исключён).

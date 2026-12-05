@@ -13,8 +13,11 @@
 ## 2. Методология
 
 - Скрипт: `backend/benchmarks/citation_experiment.py`. Production
-  `app/core/rag.py` не меняется; V0 — точная копия `SYSTEM_PROMPTS`
-  (закреплено тестом `test_v0_is_exact_production_prompt`).
+  `app/core/rag.py` не меняется; V0 — замороженная копия production prompt до
+  Stage 4C (`benchmarks/prompt_variants.py`; закреплена тестом
+  `test_v0_is_frozen_baseline`). V0 не читается из `rag.py`: иначе после любого
+  изменения production «baseline» меняется сам и эксперимент сравнивает промпт
+  с самим собой.
 - Модель: llama.cpp b11826, Q4_K_M (bartowski), CPU `-ngl 0`, ctx 4096,
   temperature 0.2, max_tokens 256.
 - Набор: dev `golden_answers.json` (12 answer + 5 negative). Retrieval/context
@@ -36,7 +39,7 @@
 
 | Вариант | Содержимое |
 |---|---|
-| V0 | production prompt как есть |
+| V0 | production prompt до Stage 4C (замороженная копия в `prompt_variants.py`) |
 | V1 | V0 + few-shot пример ответа с `[1]`/`[2]` (вымышленный домен «командировки», факты не из набора — закреплено тестом) |
 | V2 | V1 + правила: каждое фактическое утверждение — с `[n]`; неприводимые утверждения не включать; ответ с фактами без `[n]` неполный |
 
@@ -140,3 +143,28 @@
    held-out; и контролировать correctness при переносе (регрессионный гейт
    `compare.py --fail-on-regression`).
 4. Few-shot без явных правил (V1) **не переносить**: измеренной пользы нет.
+
+## 10. Статус переноса (2026-12-04): production остаётся на V0
+
+Прогоны GLM от 2026-11-11 с метками V0/V1/V2 не были сравнением вариантов:
+`answer_eval.py` не применял `--prompt-variant`, а «проигрыш» V0/V1 создали
+два пустых ответа API. Эти артефакты помечены
+`invalidated_prompt_variant_not_applied`.
+
+Валидный gate после исправления харнесса (GLM-5.3-flash, варианты применены,
+детерминированные проверки, 2 раунда на вариант):
+
+| Вариант | Correctness | Coverage | Refusal | Citation validity |
+|---|---|---|---|---|
+| V0 | 12/12, 12/12 | 12/12, 12/12 | 5/5, 4/5 | 12/12, 12/12 |
+| V1 | 12/12, 12/12 | 12/12, 12/12 | 5/5, 5/5 | 12/12, 12/12 |
+| V2 | 12/12, 12/12 | 12/12, 12/12 | 5/5, 5/5 | 12/12, 12/12 |
+
+Вердикт (`benchmarks/citation_gate.py`): **V0** — ни один вариант не повышает
+coverage без деградации качества. На held-out 20+5 V0 и V2 одинаковы по всем
+gate-метрикам (20/20, 20/20, 5/5); citation precision 0.975 против 0.875 —
+у V2 больше ссылок на языкового близнеца целевого документа.
+
+Условие из п. 9.3 (подтверждение на расширенном held-out 20+5 локальной
+моделью) не выполнено. Разбор и исправления —
+[ADR-004](adr/ADR-004-citation-prompt-strategy.md).

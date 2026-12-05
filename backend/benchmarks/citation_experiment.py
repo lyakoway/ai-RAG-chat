@@ -3,7 +3,9 @@
 Сравнивает три варианта system prompt на dev-наборе (a1–a12, n1–n5) через
 один и тот же llama.cpp Q4_K_M и одинаковый retrieval/context:
 
-  V0 — baseline: текущий SYSTEM_PROMPTS из app/core/rag.py (точная копия);
+  V0 — baseline: production prompt до Stage 4C (замороженная копия в
+       prompt_variants.py — не читается из rag.py, иначе после переноса V2 в
+       production baseline сравнивался бы сам с собой);
   V1 — baseline + few-shot пример формата ответа с [1]/[2] (вымышленный
        домен «командировки», факты НЕ из evaluation-набора);
   V2 — V1 + явное требование цитировать каждое фактическое утверждение.
@@ -32,7 +34,6 @@ from pathlib import Path
 BASE = Path(__file__).resolve().parent.parent  # backend/
 sys.path.insert(0, str(BASE))
 
-from app.core import rag  # noqa: E402
 from benchmarks.answer_eval import (  # noqa: E402
     check_citation_precision_recall,
     check_citations,
@@ -42,45 +43,15 @@ from benchmarks.answer_eval import (  # noqa: E402
     check_repetition,
     check_should_contain,
 )
-
-# --- варианты промпта -------------------------------------------------------
-
-# Few-shot пример: вымышленный домен (командировки), факты не из evaluation-набора.
-FEWSHOT_RU = """
-Пример ответа с цитатами:
-«Суточные в командировке составляют 5000 руб. в день [1]. Оформление поездки выполняется через личный кабинет [2].»
-Каждое фактическое утверждение из примера сопровождено ссылкой на фрагмент.
-"""
-FEWSHOT_EN = """
-Example of a cited answer:
-"The per-diem rate is 5,000 RUB per day [1]. Trip booking is done via the self-service portal [2]."
-Every factual statement in this example carries a citation to its fragment.
-"""
-
-EXPLICIT_RU = """
-Обязательные требования к цитированию:
-- Каждое фактическое утверждение в ответе должно сопровождаться ссылкой [n] на использованный фрагмент.
-- Не включай утверждение, если ни один фрагмент его не подтверждает.
-- Если документов недостаточно для ответа — используй штатное поведение: честно скажи, что информации нет.
-- Ответ, содержащий фактические утверждения без ссылок [n], считается неполным.
-"""
-EXPLICIT_EN = """
-Mandatory citation rules:
-- Every factual statement in the answer must carry a citation [n] to the fragment it came from.
-- Do not include a statement that no fragment confirms.
-- If the documents are insufficient, use the standard behaviour: honestly say the information is missing.
-- An answer with factual statements but no [n] citations is considered incomplete.
-"""
-
-
-def build_variants() -> dict[str, dict[str, str]]:
-    """V0 — точная копия production prompt; V1/V2 — надстройки. rag.py не меняется."""
-    variants: dict[str, dict[str, str]] = {"V0": dict(rag.SYSTEM_PROMPTS)}
-    for lang, fewshot, explicit in (("ru", FEWSHOT_RU, EXPLICIT_RU), ("en", FEWSHOT_EN, EXPLICIT_EN)):
-        base = rag.SYSTEM_PROMPTS[lang]
-        variants.setdefault("V1", {})[lang] = base + fewshot
-        variants.setdefault("V2", {})[lang] = base + fewshot + explicit
-    return variants
+# Варианты промпта — в prompt_variants.py (общий источник для answer_eval и
+# этого эксперимента); здесь реэкспорт ради обратной совместимости импортов.
+from benchmarks.prompt_variants import (  # noqa: E402,F401
+    EXPLICIT_EN,
+    EXPLICIT_RU,
+    FEWSHOT_EN,
+    FEWSHOT_RU,
+    build_variants,
+)
 
 
 # --- загрузка dev/heldout ---------------------------------------------------
@@ -117,7 +88,8 @@ def evaluate_answer(row_items: dict, answer: str, hits: list[dict]) -> dict:
 
 
 def refusal_eval(answer: str, item: dict) -> dict:
-    return check_refusal(answer, item.get("forbidden_terms") or [])
+    return check_refusal(answer, item.get("forbidden_terms") or [],
+                         item.get("forbidden_patterns") or [])
 
 
 def summarize_variant(rows: list[dict]) -> dict:
@@ -210,11 +182,12 @@ def run_variant(vid: str, prompts: dict[str, str], items: list[dict], kinds: lis
     for item, kind in zip(items, kinds):
         hits = srv_retrieve(item["q"], args.top_k)
         # Подстановка retrieval-контекста в шаблон варианта: prompt = шаблон + CONTEXT.
-        # Контекст одинаков для всех вариантов (retrieval детерминирован на вопрос).
-        from app.core.rag import build_context
+        # Контекст одинаков для всех вариантов (retrieval детерминирован на вопрос);
+        # строится той же функцией, что в answer_eval (бюджет токенов как в чате).
+        from benchmarks.answer_eval import build_context
 
         system = (prompts["ru"] if item.get("lang", "ru") == "ru" else prompts["en"]).replace(
-            "{context}", build_context(hits))
+            "{context}", build_context(hits, item.get("lang", "ru")))
         t0 = time.perf_counter()
         try:
             r = srv.complete(system, item["q"], args.max_tokens)
@@ -325,8 +298,9 @@ def main() -> None:
 
     chosen, reason = select_candidate(summaries, tuple(args.variants))
     print(f"\nВыбранный вариант: {chosen} — {reason}")
-    _finish(None, summaries, all_rows, variants, args.dataset, chosen, args,
-            heldout=False, reason=reason)
+    # В артефакт — только прогнанные варианты (PROD в build_variants есть, но не запускается).
+    _finish(None, summaries, all_rows, {vid: variants[vid] for vid in args.variants},
+            args.dataset, chosen, args, heldout=False, reason=reason)
 
 
 def _finish(dev_payload, summaries, rows, variants, dataset, chosen, args,

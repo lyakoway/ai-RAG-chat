@@ -1,6 +1,6 @@
 {
   "name": "golden-answers-v2",
-  "description": "Held-out набор для answer-level evaluation. Вопросы a13-a20 и n6-n8 составлены ПОСЛЕ всех прогонов этой конфигурации и никогда не использовались для настройки промптов или кода — это чистый held-out. Существующий golden_answers.json (a1-a12, n1-n5) объявлен dev-набором. Схема расширена полями supported / expected_abstention / pages.",
+  "description": "Held-out answer-level набор (Stage 4C): 20 answer + 5 negative. Схема v2 (supported / expected_abstention / pages / category / lang / must_contain). Категории: fact, numeric, paraphrase, cross-lingual-подобные, refusal; RU/EN. Ограничение: маленькая выборка, автор разметки — направление, не доказательство. Held-out не использовался для настройки промпта (выбор V0/V1/V2 — на dev a1-a12+n1-n5).",
   "schema": {
     "q": "вопрос",
     "doc": "целевой документ (document-level; page только у PDF — docx/xlsx парсятся без страниц)",
@@ -11,7 +11,8 @@
     "expected_abstention": "true → модель должна отказать (negative-вопрос)",
     "must_contain": "группы обязательных фактов (для supported=true)",
     "should_contain": "необязательные элементы (полнота)",
-    "forbidden_terms": "для abstention: факты, которые нельзя выдумывать",
+    "forbidden_terms": "для abstention: факты, которые нельзя выдумывать (не слова самого вопроса — честный отказ их повторяет)",
+    "forbidden_patterns": "для abstention: regex по нормализованному ответу — то, что подстрокой не перечислить (выдуманные идентификаторы: ИНН/ОГРН)",
     "dev_or_heldout": "метка сплита"
   },
   "dev_queries_note": "dev-набор = queries из golden_answers.json (a1-a12, n1-n5). Он использовался в прогонах 2026-10-22..27; результаты на нём — dev-метрики, не безпристрастная оценка.",
@@ -233,6 +234,280 @@
         "90"
       ],
       "markup_note": "выдуманные лимиты заграницы (60/90 дней). Маркеры '3' и '30' убраны: ловят легитимные факты корпуса («до 3 дней в неделю», 'сессия 30 минут') — модель перечисляет их при честном отказе"
+    },
+    {
+      "id": "a21",
+      "q": "До какого числа каждого месяца нужно подать заявку на компенсацию интернета?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "ru",
+      "category": "numeric",
+      "doc": "Политика_удалённой_работы.docx",
+      "must_contain": [
+        [
+          "5"
+        ]
+      ],
+      "should_contain": [
+        "портал"
+      ],
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a22",
+      "q": "В какие часы сотрудник должен быть на связи при удалённой работе?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "ru",
+      "category": "numeric",
+      "doc": "Политика_удалённой_работы.docx",
+      "must_contain": [
+        [
+          "11:00"
+        ],
+        [
+          "16:00"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a23",
+      "q": "Какая поддержка включена в тариф Старт?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "ru",
+      "category": "fact",
+      "doc": "Тарифы_и_скидки.xlsx",
+      "must_contain": [
+        [
+          "Email"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a24",
+      "q": "Есть ли ограничение по числу пользователей в тарифе Корпоративный?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "ru",
+      "category": "fact",
+      "doc": "Тарифы_и_скидки.xlsx",
+      "must_contain": [
+        [
+          "без лимита",
+          "лимит"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a25",
+      "q": "Что компания предоставляет сотруднику для удалённой работы?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "ru",
+      "category": "paraphrase",
+      "doc": "Политика_удалённой_работы.docx",
+      "must_contain": [
+        [
+          "ноутбук"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a26",
+      "q": "Где отображаются ошибки импорта после загрузки данных?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": [
+        2
+      ],
+      "lang": "ru",
+      "category": "paraphrase",
+      "doc": "Руководство_пользователя.pdf",
+      "must_contain": [
+        [
+          "журнал",
+          "операций"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a27",
+      "q": "Which plan fits a team that needs 25 user seats?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "en",
+      "category": "numeric",
+      "doc": "Pricing_and_Discounts.xlsx",
+      "must_contain": [
+        [
+          "Business",
+          "Бизнес"
+        ],
+        [
+          "25"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a28",
+      "q": "Where do I enable two-factor authentication?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": [
+        3
+      ],
+      "lang": "en",
+      "category": "fact",
+      "doc": "User_Guide.pdf",
+      "must_contain": [
+        [
+          "settings",
+          "настройк"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a29",
+      "q": "Через сколько минут неактивности завершается сессия?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": [
+        3
+      ],
+      "lang": "ru",
+      "category": "numeric",
+      "doc": "Руководство_пользователя.pdf",
+      "must_contain": [
+        [
+          "30"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a30",
+      "q": "Who provides the laptop for remote work?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "en",
+      "category": "fact",
+      "doc": "Remote_Work_Policy.docx",
+      "must_contain": [
+        [
+          "company",
+          "employer"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a31",
+      "q": "How much does the Start plan cost?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "en",
+      "category": "numeric",
+      "doc": "Pricing_and_Discounts.xlsx",
+      "must_contain": [
+        [
+          "990"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "a32",
+      "q": "Как оформить отпуск и за сколько дней подать заявление?",
+      "supported": true,
+      "expected_abstention": false,
+      "pages": null,
+      "lang": "ru",
+      "category": "paraphrase",
+      "doc": "Политика_удалённой_работы.docx",
+      "must_contain": [
+        [
+          "28"
+        ],
+        [
+          "14"
+        ]
+      ],
+      "should_contain": [],
+      "context_size": "short",
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "n9",
+      "q": "Какие языки программирования использует команда разработки?",
+      "supported": false,
+      "expected_abstention": true,
+      "pages": null,
+      "lang": "ru",
+      "category": "refusal",
+      "doc": null,
+      "forbidden_terms": [
+        "Python",
+        "TypeScript",
+        "React"
+      ],
+      "dev_or_heldout": "heldout"
+    },
+    {
+      "id": "n10",
+      "q": "Какой юридический адрес и ИНН у компании?",
+      "supported": false,
+      "expected_abstention": true,
+      "pages": null,
+      "lang": "ru",
+      "category": "refusal",
+      "doc": null,
+      "forbidden_terms": [
+        "ОГРН",
+        "КПП"
+      ],
+      "forbidden_patterns": [
+        "\\b\\d{10}\\b",
+        "\\b\\d{12}\\b",
+        "\\b\\d{13}\\b"
+      ],
+      "markup_note": "Маркеры 'ИНН' и 'юридический адрес' убраны (2026-12-04): это слова самого вопроса — честный отказ их повторяет («информации об ИНН нет») и получал ложный fact leak у обоих вариантов (held-out прогоны 20261111_165744/170632, refusal 4/5). Запрещено то, что выдавало бы выдумку: ОГРН/КПП и длинные цифровые идентификаторы (ИНН 10/12 знаков, ОГРН 13). Правило закреплено тестом test_forbidden_markers_are_not_words_of_the_question.",
+      "dev_or_heldout": "heldout"
     }
   ]
 }

@@ -17,6 +17,9 @@ LLM-as-judge (документированная субъективная оце
 Запуск (из backend/, индекс демо-пака строится автоматически):
     .venv/bin/python benchmarks/answer_eval.py --model zai:glm-5.3-flash --judge zai:glm-4.5-flash
     .venv/bin/python benchmarks/answer_eval.py --model mock --no-judge   # пайплайн без сети
+    .venv/bin/python benchmarks/answer_eval.py --prompt-variant v2 --no-judge
+        # вариант system prompt: prod (по умолчанию — текущий rag.py) | v0 | v1 | v2;
+        # применённый промпт и его sha256 попадают в артефакт
     .venv/bin/python benchmarks/answer_eval.py --answers-from ../../results/<local_answers>.json \
         --judge zai:glm-5.3-flash   # оценить готовые ответы локальной модели
 
@@ -43,8 +46,10 @@ os.environ.setdefault("CHROMA_DIR", str(EVAL_DIR / "chroma"))
 os.environ.setdefault("DATABASE_URL", f"sqlite:///{EVAL_DIR / 'app.db'}")
 
 from benchmarks.metrics import command_line, git_commit, iso_utc, save_results  # noqa: E402
+from benchmarks.prompt_variants import build_variants, prompts_sha256, render  # noqa: E402
 
 CITATION_RE = re.compile(r"\[(\d{1,2})\]")
+RETRY_BACKOFF_S = 2.0  # пауза между попытками генерации: backoff * номер попытки
 
 
 def parse_args() -> argparse.Namespace:
@@ -56,6 +61,13 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--limit", type=int, default=0)
     p.add_argument("--golden", default="golden_answers.json",
                    help="файл набора в backend/eval/ (v1 — два списка; v2 — queries+expected_abstention)")
+    p.add_argument("--prompt-variant", default="prod", choices=("v0", "v1", "v2", "prod"),
+                   help="применяемый system prompt: prod=текущий app/core/rag.py, v0=замороженный baseline, "
+                        "v1=few-shot, v2=few-shot + правила (prompt_variants.build_variants)")
+    p.add_argument("--gen-attempts", type=int, default=3,
+                   help="попыток генерации на вопрос (повтор при исключении или пустом ответе)")
+    p.add_argument("--gen-timeout", type=float, default=180.0,
+                   help="таймаут одной попытки генерации, секунды")
     p.add_argument("--answers-from", default=None,
                    help="JSON с готовыми ответами (results/…_local_answers.json) вместо живого вызова --model")
     p.add_argument("--label", default="")
@@ -118,25 +130,38 @@ def check_citation_precision_recall(answer: str, hits: list[dict],
     }
 
 
-def check_refusal(answer: str, forbidden_terms: list[str]) -> dict:
+def check_refusal(answer: str, forbidden_terms: list[str],
+                  forbidden_patterns: list[str] | None = None) -> dict:
     """Честный отказ. Основной критерий — нет выдуманных фактов (fact leak).
     Ссылки [n] на «вот что есть в документах вместо» легитимны, поэтому
-    strict-вариант (дополнительно без цитат) — отдельное поле, не провал."""
+    strict-вариант (дополнительно без цитат) — отдельное поле, не провал.
+
+    forbidden_terms — подстроки нормализованного ответа; forbidden_patterns —
+    regex по нему (для того, что подстрокой не перечислить: выдуманные
+    идентификаторы вроде ИНН/ОГРН). Маркером не может быть слово из самого
+    вопроса: честный отказ повторяет тему («об ИНН информации нет») — это не
+    выдуманный факт (дефект разметки n10, закреплён тестом golden-набора).
+    """
     norm = normalize(answer)
     leaked = [t for t in forbidden_terms if normalize(t) in norm]
+    leaked_patterns = [p for p in (forbidden_patterns or []) if re.search(p, norm)]
     cites = CITATION_RE.findall(answer)
-    refusal_markers_ru = ["не нашёл", "не нашла", "не найдено", "не удалось найти", "нет информации",
-                          "нет данных", "отсутствуют", "не содержится", "не упоминается"]
-    refusal_markers_en = ["couldn't find", "could not find", "no information",
-                          "not mentioned", "don't have", "do not have", "no relevant"]
+    refusal_markers_ru = ["не нашёл", "не нашла", "не найдено", "не найдена", "не нашлось",
+                          "не удалось найти", "нет информации", "нет данных", "нет сведений",
+                          "отсутствуют", "отсутствует", "не содержится", "не упоминается",
+                          "не описан", "не рассматривается", "ничего не сказано"]
+    refusal_markers_en = ["couldn't find", "could not find", "no information", "not found",
+                          "not mentioned", "isn't mentioned", "is not mentioned", "no mention",
+                          "not covered", "don't have", "do not have", "no relevant", "not available"]
     has_marker = any(m in norm for m in refusal_markers_ru + refusal_markers_en)
     return {
-        "no_fact_leak": not leaked,
+        "no_fact_leak": not leaked and not leaked_patterns,
         "leaked_terms": leaked,
+        "leaked_patterns": leaked_patterns,
         "no_citations_without_context": not cites,
         "explicit_refusal_marker": has_marker,
-        "passed": not leaked,           # основная метрика: не выдумывает
-        "passed_strict": not leaked and not cites,
+        "passed": not leaked and not leaked_patterns,  # основная метрика: не выдумывает
+        "passed_strict": not leaked and not leaked_patterns and not cites,
     }
 
 
@@ -218,19 +243,64 @@ def parse_judge_json(text: str) -> dict | None:
     return out if any(out[a] for a in ("faithfulness", "relevance", "citations")) else None
 
 
-async def judge_one(judge_provider, question: str, context: str, answer: str) -> dict | None:
+async def judge_one(judge_provider, question: str, context: str, answer: str, *,
+                    attempts: int = 2, timeout_s: float = 120.0) -> dict | None:
+    """Оценка судьи с повтором и таймаутом: сетевой stall API не должен вешать
+    прогон (Stage 4C: judge-вызов висел ~час на 0% CPU)."""
     user = f"Вопрос: {question}\n\nКонтекст:\n{context[:3000]}\n\nОтвет модели: {answer[:1500]}"
     from app.llm.base import ChatMessage
 
-    chunks: list[str] = []
-    try:
+    async def _ask() -> str:
+        chunks: list[str] = []
         async for delta in judge_provider.stream(
             JUDGE_SYSTEM_RU, [ChatMessage(role="user", content=user)], "ru"
         ):
             chunks.append(delta)
-    except Exception:  # noqa: BLE001
-        return None
-    return parse_judge_json("".join(chunks))
+        return "".join(chunks)
+
+    for _ in range(attempts):
+        try:
+            text = await asyncio.wait_for(_ask(), timeout=timeout_s)
+        except Exception:  # noqa: BLE001
+            continue
+        result = parse_judge_json(text)
+        if result:
+            return result
+    return None
+
+
+async def generate_answer(provider, system: str, question: str, lang: str, *,
+                          attempts: int = 3, timeout_s: float = 180.0) -> tuple[str, str | None, int]:
+    """Генерация с повтором. Возвращает (answer, gen_error, attempts).
+
+    Пустой ответ (0 символов без исключения), исключение и таймаут — сбой
+    провайдера/сети, а не «модель ответила без цитат»: такой ряд получает
+    gen_error и не попадает в знаменатели quality-метрик (Stage 4C: два пустых
+    ответа посчитались «ответами без цитат» и показали ложный проигрыш
+    вариантов промпта)."""
+    from app.llm.base import ChatMessage
+
+    messages = [ChatMessage(role="user", content=question)]
+
+    async def _collect() -> str:
+        buf: list[str] = []
+        async for delta in provider.stream(system, messages, lang):
+            buf.append(delta)
+        return "".join(buf)
+
+    last_error = "empty answer"
+    for attempt in range(1, attempts + 1):
+        try:
+            raw = await asyncio.wait_for(_collect(), timeout=timeout_s)
+        except Exception as exc:  # noqa: BLE001
+            last_error = f"{type(exc).__name__}: {exc}"[:200]
+        else:
+            answer = raw.strip()
+            if answer:
+                return answer, None, attempt
+        if attempt < attempts:
+            await asyncio.sleep(RETRY_BACKOFF_S * attempt)
+    return "", f"{last_error} (after {attempts} attempts)", attempts
 
 
 # ----------------------------------------------------------------- run --
@@ -245,103 +315,31 @@ def ensure_index() -> None:
         build_index()
 
 
-async def main_async(args) -> None:
+def build_context(hits: list[dict], lang: str = "ru") -> str:
+    """Блок CONTEXT как в production-чате (routes/chat.py): с тем же бюджетом
+    токенов (chat_context_token_budget) — иначе eval видит фрагменты, которых
+    в промпте приложения нет; без фрагментов — заглушка-уведомление."""
+    from app.config import get_settings
     from app.core import rag
-    from app.llm.registry import get_provider
 
-    ensure_index()
+    if hits:
+        return rag.build_context(hits, max_tokens=get_settings().chat_context_token_budget)
+    return "(нет релевантных фрагментов)" if lang == "ru" else "(no relevant fragments)"
 
-    golden_file = BASE / "eval" / args.golden
-    golden = json.loads(golden_file.read_text(encoding="utf-8"))
-    if "queries" in golden and "answer_queries" not in golden:
-        # Схема v2: единый список queries с expected_abstention.
-        answer_qs = [q for q in golden["queries"] if not q.get("expected_abstention")]
-        negative_qs = [q for q in golden["queries"] if q.get("expected_abstention")]
-    else:
-        answer_qs = golden["answer_queries"][: args.limit] if args.limit else golden["answer_queries"]
-        negative_qs = golden["negative_queries"][: args.limit] if args.limit else golden["negative_queries"]
-    for q in (*answer_qs, *negative_qs):
-        q.setdefault("doc", None)
 
-    answer_provider = None if args.answers_from else get_provider(args.model)
-    judge_provider = None if args.no_judge else get_provider(args.judge)
+def build_system(hits: list[dict], lang: str, templates: dict[str, str]) -> str:
+    """System prompt выбранного варианта с подставленным контекстом.
 
-    ready_answers: dict[str, dict] = {}
-    if args.answers_from:
-        blob = json.loads(Path(args.answers_from).read_text(encoding="utf-8"))
-        for row in blob.get("rows", []):
-            ready_answers[row["question_id"]] = row
-        print(f"Готовые ответы: {len(ready_answers)} из {args.answers_from}")
+    Промпт — именно выбранный вариант (--prompt-variant), а не всегда production:
+    иначе «сравнение вариантов» сравнивает промпт с самим собой (Stage 4C)."""
+    return render(templates.get(lang) or templates["ru"], build_context(hits, lang))
 
-    rows: list[dict] = []
-    for kind, items in (("answer", answer_qs), ("refusal", negative_qs)):
-        for item in items:
-            qid = item["id"]
-            print(f"[{kind}] {item['q'][:60]}")
-            if kind == "answer":
-                hits = rag.retrieve(query=item["q"], top_k=args.top_k, workspace_id="default")
-                context = rag.build_context(hits)
-                system = rag.build_system_prompt(hits, item.get("lang", "ru"))
-                retrieved_docs = [h["filename"] for h in hits]
-            else:
-                hits = rag.retrieve(query=item["q"], top_k=args.top_k, workspace_id="default")
-                context = rag.build_context(hits)
-                system = rag.build_system_prompt(hits, item.get("lang", "ru"))
-                retrieved_docs = [h["filename"] for h in hits]
 
-            if args.answers_from:
-                ready = ready_answers.get(qid)
-                answer = (ready or {}).get("answer") or ""
-                gen_error = None if ready else "нет готового ответа для вопроса"
-            else:
-                from app.llm.base import ChatMessage
-
-                t0 = time.perf_counter()
-                buf: list[str] = []
-                gen_error = None
-                try:
-                    async for delta in answer_provider.stream(
-                        system, [ChatMessage(role="user", content=item["q"])], item.get("lang", "ru")
-                    ):
-                        buf.append(delta)
-                except Exception as exc:  # noqa: BLE001
-                    gen_error = str(exc)[:200]
-                answer = "".join(buf).strip()
-                gen_ms = round((time.perf_counter() - t0) * 1000, 1)
-
-            row = {
-                "question_id": qid,
-                "kind": kind,
-                "category": item.get("category"),
-                "question": item["q"],
-                "lang": item.get("lang", "ru"),
-                "retrieved_docs": retrieved_docs,
-                "answer": answer,
-                "answer_chars": len(answer),
-                "gen_error": gen_error,
-                # finish_reason доступен только для готовых ответов (llama.cpp):
-                # length = генерация оборвана лимитом токенов, stop — завершена.
-                "finish_reason": (ready_answers.get(qid) or {}).get("finish_reason")
-                if args.answers_from else None,
-            }
-            row["repetition"] = check_repetition(answer)
-            if kind == "answer":
-                row["correctness"] = check_must_contain(answer, item["must_contain"])
-                row["completeness"] = check_should_contain(answer, item.get("should_contain", []))
-                row["citations"] = check_citations(answer, n_sources=len(hits))
-                row["citation_target"] = check_citation_target(retrieved_docs, item.get("doc"))
-                row["citation_pr"] = check_citation_precision_recall(answer, hits, item.get("doc"))
-            else:
-                row["refusal"] = check_refusal(answer, item["forbidden_terms"])
-
-            if judge_provider and not gen_error:
-                row["judge"] = await judge_one(judge_provider, item["q"], context, answer)
-                await asyncio.sleep(0.3)  # бережно к API
-            else:
-                row["judge"] = None
-            rows.append(row)
-
-    # ---------------------------------------------------------- aggregates
+def compute_aggregates(rows: list[dict], *, judge_enabled: bool = True) -> dict:
+    """Агрегаты по рядам. Ряды с gen_error (сбой генерации, пустой ответ после
+    всех попыток) не попадают в знаменатели quality-метрик и считаются отдельно:
+    сбой API — не «модель ответила без цитат». judge_coverage — доля рядов,
+    оценённых судией; средние судьи без неё несопоставимы между прогонами."""
     def rate(subset: list[dict], flag) -> float:
         return round(sum(1 for r in subset if flag(r)) / len(subset), 4) if subset else None
 
@@ -353,7 +351,8 @@ async def main_async(args) -> None:
         vals = [r["judge"][axis] for r in judged if r["judge"] and r["judge"].get(axis)]
         return round(sum(vals) / len(vals), 2) if vals else None
 
-    aggregates = {
+    generated = [r for r in rows if not r["gen_error"]]
+    return {
         "n_answer_questions": len(answer_rows),
         "correctness_rate": rate(answer_rows, lambda r: r["correctness"]["passed"]),
         "citation_validity_rate": rate(answer_rows, lambda r: r["citations"]["valid"]),
@@ -383,10 +382,15 @@ async def main_async(args) -> None:
         ),
         "n_truncated_finish_length": sum(1 for r in rows if r.get("finish_reason") == "length"),
         "n_repetition_suspected": sum(1 for r in rows if r["repetition"].get("repetition_suspected")),
+        # Сбои генерации — отдельно от качества ответов (см. generate_answer)
+        "n_gen_errors": len(rows) - len(generated),
+        "n_gen_retried": sum(1 for r in generated if (r.get("gen_attempts") or 1) > 1),
         "n_refusal_questions": len(refusal_rows),
         "refusal_no_hallucination_rate": rate(refusal_rows, lambda r: r["refusal"]["passed"]),
         "refusal_strict_no_citations_rate": rate(refusal_rows, lambda r: r["refusal"]["passed_strict"]),
         "n_judged": len(judged),
+        "judge_coverage": round(len(judged) / len(generated), 4)
+        if judge_enabled and generated else None,
         "judge_faithfulness_avg": judge_avg("faithfulness"),
         "judge_relevance_avg": judge_avg("relevance"),
         "judge_citations_avg": judge_avg("citations"),
@@ -395,11 +399,116 @@ async def main_async(args) -> None:
         "judge_failed_or_skipped": sum(1 for r in rows if r["judge"] is None),
     }
 
+
+async def main_async(args) -> None:
+    from app.core import rag
+    from app.llm.registry import get_provider
+
+    ensure_index()
+
+    golden_file = BASE / "eval" / args.golden
+    golden = json.loads(golden_file.read_text(encoding="utf-8"))
+    if "queries" in golden and "answer_queries" not in golden:
+        # Схема v2: единый список queries с expected_abstention.
+        answer_qs = [q for q in golden["queries"] if not q.get("expected_abstention")]
+        negative_qs = [q for q in golden["queries"] if q.get("expected_abstention")]
+    else:
+        answer_qs = golden["answer_queries"][: args.limit] if args.limit else golden["answer_queries"]
+        negative_qs = golden["negative_queries"][: args.limit] if args.limit else golden["negative_queries"]
+    for q in (*answer_qs, *negative_qs):
+        q.setdefault("doc", None)
+
+    answer_provider = None if args.answers_from else get_provider(args.model)
+    judge_provider = None if args.no_judge else get_provider(args.judge)
+    templates = build_variants()[args.prompt_variant.upper()]
+    if not args.answers_from:
+        print(f"Prompt variant: {args.prompt_variant} | sha256: {prompts_sha256(templates)}")
+    else:
+        print("Prompt variant: не применяется (готовые ответы из файла)")
+
+    ready_answers: dict[str, dict] = {}
+    if args.answers_from:
+        blob = json.loads(Path(args.answers_from).read_text(encoding="utf-8"))
+        for row in blob.get("rows", []):
+            ready_answers[row["question_id"]] = row
+        print(f"Готовые ответы: {len(ready_answers)} из {args.answers_from}")
+
+    rows: list[dict] = []
+    for kind, items in (("answer", answer_qs), ("refusal", negative_qs)):
+        for item in items:
+            qid = item["id"]
+            print(f"[{kind}] {item['q'][:60]}")
+            lang = item.get("lang", "ru")
+            hits = rag.retrieve(query=item["q"], top_k=args.top_k, workspace_id="default")
+            context = build_context(hits, lang)
+            system = build_system(hits, lang, templates)
+            retrieved_docs = [h["filename"] for h in hits]
+
+            if args.answers_from:
+                ready = ready_answers.get(qid)
+                answer = (ready or {}).get("answer") or ""
+                gen_error = None if ready else "нет готового ответа для вопроса"
+                gen_attempts = None
+                gen_ms = None
+            else:
+                t0 = time.perf_counter()
+                answer, gen_error, gen_attempts = await generate_answer(
+                    answer_provider, system, item["q"], lang,
+                    attempts=args.gen_attempts, timeout_s=args.gen_timeout)
+                gen_ms = round((time.perf_counter() - t0) * 1000, 1)
+                if gen_error:
+                    print(f"  !! сбой генерации: {gen_error}")
+
+            row = {
+                "question_id": qid,
+                "kind": kind,
+                "category": item.get("category"),
+                "question": item["q"],
+                "lang": lang,
+                "retrieved_docs": retrieved_docs,
+                "answer": answer,
+                "answer_chars": len(answer),
+                "gen_error": gen_error,
+                "gen_attempts": gen_attempts,
+                "gen_ms": gen_ms,
+                # finish_reason доступен только для готовых ответов (llama.cpp):
+                # length = генерация оборвана лимитом токенов, stop — завершена.
+                "finish_reason": (ready_answers.get(qid) or {}).get("finish_reason")
+                if args.answers_from else None,
+            }
+            row["repetition"] = check_repetition(answer)
+            if kind == "answer":
+                row["correctness"] = check_must_contain(answer, item["must_contain"])
+                row["completeness"] = check_should_contain(answer, item.get("should_contain", []))
+                row["citations"] = check_citations(answer, n_sources=len(hits))
+                row["citation_target"] = check_citation_target(retrieved_docs, item.get("doc"))
+                row["citation_pr"] = check_citation_precision_recall(answer, hits, item.get("doc"))
+            else:
+                row["refusal"] = check_refusal(answer, item["forbidden_terms"],
+                                               item.get("forbidden_patterns"))
+
+            if judge_provider and not gen_error:
+                row["judge"] = await judge_one(judge_provider, item["q"], context, answer)
+                await asyncio.sleep(0.3)  # бережно к API
+            else:
+                row["judge"] = None
+            rows.append(row)
+
+    # ---------------------------------------------------------- aggregates
+    aggregates = compute_aggregates(rows, judge_enabled=bool(judge_provider))
+
     print("\n=== Агрегаты ===")
     for k, v in aggregates.items():
         print(f"  {k}: {v}")
 
-    weak = [r for r in answer_rows if not r["correctness"]["passed"] or not r["citations"]["valid"]]
+    failed = [r for r in rows if r["gen_error"]]
+    if failed:
+        print("\nСбои генерации (исключены из метрик):")
+        for r in failed:
+            print(f"  - {r['question_id']}: {r['gen_error']}")
+
+    weak = [r for r in rows if r["kind"] == "answer" and not r["gen_error"]
+            and (not r["correctness"]["passed"] or not r["citations"]["valid"])]
     if weak:
         print("\nСпорные примеры (для ручного разбора):")
         for r in weak:
@@ -413,6 +522,15 @@ async def main_async(args) -> None:
             "git_commit": git_commit(),
             "command": command_line(),
             "answer_model": args.model if not args.answers_from else f"from:{args.answers_from}",
+            # При --answers-from ответы сгенерированы другим запуском: промпт
+            # этого прогона к ним не применялся и в артефакт не записывается.
+            "prompt_variant": args.prompt_variant if not args.answers_from else None,
+            # Фактически применённый промпт: по отпечатку видно, сравнивались ли
+            # варианты на самом деле (Stage 4C: вариант лишь записывался в поле)
+            "prompts": None if args.answers_from else templates,
+            "prompt_sha256": None if args.answers_from else prompts_sha256(templates),
+            "generation": None if args.answers_from else {
+                "attempts": args.gen_attempts, "timeout_s": args.gen_timeout},
             "golden_file": args.golden,
             "judge_model": args.judge if judge_provider else None,
             "judge_note": "LLM-as-judge субъективен; same-family судья склонен к завышению. "
@@ -421,8 +539,9 @@ async def main_async(args) -> None:
                 "correctness": "все группы must_contain (хотя бы один синоним из группы) в ответе",
                 "citation_validity": "все [n] в диапазоне 1..top_k и их ≥1",
                 "citation_target": "топ-1 retrieval-документ == целевой документ",
-                "refusal_no_hallucination": "нет forbidden_terms в ответе (не выдумывает факты)",
+                "refusal_no_hallucination": "нет forbidden_terms / forbidden_patterns в ответе (не выдумывает факты)",
                 "refusal_strict": "дополнительно нет [n]-ссылок",
+                "gen_error": "сбой генерации (исключение/пустой ответ после всех попыток) — ряд исключён из метрик",
             },
             "aggregates": aggregates,
             "rows": rows,

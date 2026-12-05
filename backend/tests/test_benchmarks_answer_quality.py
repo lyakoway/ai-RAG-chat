@@ -110,7 +110,7 @@ class TestGoldenV2Loading:
         v2 = json.loads((BASE / "eval" / "golden_answers_v2.json").read_text("utf-8"))
         answer_qs = [q for q in v2["queries"] if not q.get("expected_abstention")]
         neg_qs = [q for q in v2["queries"] if q.get("expected_abstention")]
-        assert len(answer_qs) == 8 and len(neg_qs) == 3
+        assert len(answer_qs) == 20 and len(neg_qs) == 5
         assert all(q["doc"] is None for q in neg_qs)
 
 

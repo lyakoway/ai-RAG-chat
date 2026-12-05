@@ -1,0 +1,50 @@
+{
+  "benchmark": "citation_gate",
+  "date_utc": "2026-12-04T21:26:58+00:00",
+  "git_commit": "5664753",
+  "command": "benchmarks/citation_gate.py ../results/20261204_233720_answer_eval_heldout_v0.json ../results/20261204_234855_answer_eval_heldout_v2.json --label heldout_glm",
+  "inputs": [
+    "../results/20261204_233720_answer_eval_heldout_v0.json",
+    "../results/20261204_234855_answer_eval_heldout_v2.json"
+  ],
+  "summary": {
+    "V0": {
+      "correctness_rate": 1.0,
+      "refusal_pass_rate": 1.0,
+      "citation_validity_rate": 1.0,
+      "n_answers_with_citations": 20,
+      "n_runs": 1
+    },
+    "V2": {
+      "correctness_rate": 1.0,
+      "refusal_pass_rate": 1.0,
+      "citation_validity_rate": 1.0,
+      "n_answers_with_citations": 20,
+      "n_runs": 1
+    }
+  },
+  "problems": [],
+  "chosen_variant": "V0",
+  "reason": "ни один вариант не улучшил citation coverage без деградации качества",
+  "env": {
+    "golden_set_sha256": {
+      "golden_answers.json": "6493f1d5d99639ef",
+      "golden_answers_v2.json": "4f5d16c2dce5c0cb",
+      "golden_retrieval.json": "7db74f4beec9ddf9"
+    },
+    "dependencies": {
+      "python": "3.13.5",
+      "platform": "macOS-10.16-x86_64-i386-64bit-Mach-O",
+      "fastembed": "0.5.1",
+      "chromadb": "0.5.23",
+      "rank-bm25": "0.2.2",
+      "tiktoken": "0.8.0",
+      "openai": "1.59.6",
+      "anthropic": "0.42.0",
+      "httpx": "0.28.1",
+      "pydantic": "2.10.4",
+      "fastapi": "0.115.6",
+      "psutil": "7.2.2"
+    }
+  }
+}
