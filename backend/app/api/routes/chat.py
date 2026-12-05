@@ -155,6 +155,10 @@ async def chat(
                 conv_id=conv_id,
                 is_new=conv_created,
                 background=background,
+                # Стрим живёт дольше request-scoped зависимостей: передаём строку,
+                # а не объект ws (замыкание на несуществующий в _gen_agent ws
+                # роняло agent-режим с NameError — регрессия Stage 4B/4).
+                workspace_id=ws.workspace_id,
             ),
             media_type="text/event-stream",
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
@@ -246,6 +250,7 @@ async def _gen_agent(
     conv_id: str,
     is_new: bool = False,
     background: BackgroundTasks,
+    workspace_id: str,
 ) -> AsyncIterator[str]:
     buffer: list[str] = []
     sources_payload: list[dict] = []
@@ -258,7 +263,7 @@ async def _gen_agent(
                 history=history,
                 lang=req.lang,
                 db=db_agent,
-                workspace_id=ws.workspace_id,
+                workspace_id=workspace_id,
                 category=req.category,
                 document_ids=req.document_ids,
                 top_k=_effective_top_k(req.top_k),
