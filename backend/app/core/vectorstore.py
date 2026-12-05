@@ -22,12 +22,13 @@ COLLECTION = "documents"
 @lru_cache
 def _client():
     import chromadb
-    from chromadb.config import Settings
+    from app.core.chroma_settings import chroma_settings
 
-    # Поддерживаемый механизм отключения telemetry (анонимная телеметрия в stderr).
+    # Телеметрия выключена явно (см. chroma_settings): ERROR-шум на каждую
+    # операцию и случайные отправки исключены независимо от версии posthog.
     return chromadb.PersistentClient(
         path=str(settings.chroma_dir),
-        settings=Settings(anonymized_telemetry=False),
+        settings=chroma_settings(),
     )
 
 

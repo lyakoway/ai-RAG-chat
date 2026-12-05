@@ -193,3 +193,7 @@ class TestChromaTelemetry:
 
         settings = vectorstore._client().get_settings()
         assert settings.anonymized_telemetry is False
+        # Настройки клиента — только через фабрику: Chroma кэширует System по
+        # пути и падает, если в одном процессе тот же путь открыт с другими
+        # настройками (миграция и хелперы тестов используют ту же фабрику).
+        assert settings.chroma_product_telemetry_impl == "app.core.chroma_settings.NoTelemetry"

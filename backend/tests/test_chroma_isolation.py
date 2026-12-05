@@ -43,14 +43,14 @@ def _chunk_text(ws: str, marker: str) -> str:
 def _index(engine_dir: Path, ws: str, doc_id: str, marker: str) -> None:
     """Прямая индексация чанков в указанную Chroma-директорию (изолированно)."""
     import chromadb
-    from chromadb.config import Settings
+    from app.core.chroma_settings import chroma_settings
 
     from app.core.vectorstore import _collection, get_embeddings
 
     # Временно переключаем глобальный chroma_dir — иначе _collection() указывает
     # на test store. Проще: индексируем через отдельный client и verify через него.
     client = chromadb.PersistentClient(
-        path=str(engine_dir), settings=Settings(anonymized_telemetry=False)
+        path=str(engine_dir), settings=chroma_settings()
     )
     col = client.get_or_create_collection("documents")
     emb = get_embeddings()
@@ -86,12 +86,12 @@ class TestChromaIsolation:
     def test_query_scoped_by_workspace(self, tmp_path):
         """Чанк ws_a не возвращается в query(workspace_id=ws_b)."""
         import chromadb
-        from chromadb.config import Settings
+        from app.core.chroma_settings import chroma_settings
 
         from app.core.embeddings import get_embeddings
 
         client = chromadb.PersistentClient(
-            path=str(tmp_path / "chroma"), settings=Settings(anonymized_telemetry=False)
+            path=str(tmp_path / "chroma"), settings=chroma_settings()
         )
         col = client.get_or_create_collection("documents")
         qvec = list(get_embeddings().embed_query("секретный маркер"))
@@ -116,12 +116,12 @@ class TestChromaIsolation:
         """Чанк без workspace_id в metadata фильтром не возвращается
         (последствие неполной миграции — недоступен, а не глобален)."""
         import chromadb
-        from chromadb.config import Settings
+        from app.core.chroma_settings import chroma_settings
 
         from app.core.embeddings import get_embeddings
 
         client = chromadb.PersistentClient(
-            path=str(tmp_path / "legacy"), settings=Settings(anonymized_telemetry=False)
+            path=str(tmp_path / "legacy"), settings=chroma_settings()
         )
         col = client.get_or_create_collection("documents")
         qvec = list(get_embeddings().embed_query("маркер"))
@@ -151,12 +151,12 @@ class TestMigrateChroma:
         # 2) Chroma: чанки обоих документов БЕЗ workspace_id (legacy)
         chroma_dir = tmp_path / "chroma"
         import chromadb
-        from chromadb.config import Settings
+        from app.core.chroma_settings import chroma_settings
 
         from app.core.embeddings import get_embeddings
 
         client = chromadb.PersistentClient(
-            path=str(chroma_dir), settings=Settings(anonymized_telemetry=False)
+            path=str(chroma_dir), settings=chroma_settings()
         )
         col = client.get_or_create_collection("documents")
         emb = get_embeddings()
@@ -177,6 +177,11 @@ class TestMigrateChroma:
         assert {m["workspace_id"] for m in metadata} == {"ws-a", "ws-b"}
         # merge: старые ключи сохранены
         assert all(m.get("filename") for m in metadata)
+        # трассировка миграции: до неё ws не было ни у одного чанка,
+        # SQL-записи с NULL ws отсутствуют, orphans нет
+        assert report["already_had_ws"] == 0
+        assert report["skipped_no_doc_id"] == 0
+        assert report["orphan_chunks"] == 0
 
         # 4) повторный запуск — no-op
         report2 = mc.run_migration(chroma_dir, db_path,
@@ -317,7 +322,7 @@ class TestAgentScopeIntegration:
             time.sleep(0.3)
         print(f"DIAG ingestion final status={last_st}")
         import chromadb
-        from chromadb.config import Settings
+        from app.core.chroma_settings import chroma_settings
 
         from app.core.vectorstore import _client
 

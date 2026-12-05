@@ -110,20 +110,24 @@ def run_migration(
 
         sqldb = sqlite3.connect(str(db_path))
         doc_ws: dict[str, str] = {}
+        skipped_no_doc_id = 0
         try:
             rows = sqldb.execute(
                 "SELECT id, workspace_id FROM documents WHERE workspace_id IS NOT NULL"
             ).fetchall()
             doc_ws = {r[0]: r[1] for r in rows}
+            skipped_no_doc_id = sqldb.execute(
+                "SELECT COUNT(*) FROM documents WHERE workspace_id IS NULL"
+            ).fetchone()[0]
         finally:
             sqldb.close()
 
         # --- Chroma ---
         import chromadb
-        from chromadb.config import Settings
+        from app.core.chroma_settings import chroma_settings
 
         client = chromadb.PersistentClient(
-            path=str(chroma_dir), settings=Settings(anonymized_telemetry=False)
+            path=str(chroma_dir), settings=chroma_settings()
         )
         col = client.get_or_create_collection(COLLECTION)
         total, before_missing = _missing_report(col, doc_ws)
@@ -159,6 +163,7 @@ def run_migration(
             "updated": updated,
             "already_had_ws": already_had_ws,
             "orphan_chunks": len(orphans),
+            "skipped_no_doc_id": skipped_no_doc_id,
             "duration_ms": round((time.perf_counter() - started) * 1000, 1),
             "phase": "converged" if converged else "partial",
             "note": "metadata merge без пересчёта векторов (Chroma update)",
