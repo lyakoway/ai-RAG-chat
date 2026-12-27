@@ -23,11 +23,15 @@ router = APIRouter(prefix="/api/search", tags=["search"])
 settings = get_settings()
 
 _TOP_K_MIN, _TOP_K_MAX = 1, 50
+# Поисковый запрос длиннее страницы — почти всегда вставленный документ, а не
+# вопрос; на такой запрос всё равно нет осмысленных сниппетов.
+_QUERY_MAX_CHARS = 1000
 
 
 @router.get("", response_model=SearchResponse)
 def vector_search(
-    q: str = Query(..., min_length=1, description="Поисковый запрос"),
+    q: str = Query(..., min_length=1, max_length=_QUERY_MAX_CHARS,
+                   description="Поисковый запрос"),
     category: str | None = Query(None, description="Фильтр по категории"),
     document_ids: str | None = Query(
         None, description="CSV списка id документов (опционально)"

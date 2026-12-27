@@ -21,7 +21,11 @@ from app.schemas.dto import DocumentOut
 router = APIRouter(prefix="/api/documents", tags=["documents"])
 settings = get_settings()
 
-ALLOWED_EXT = {".pdf", ".docx", ".doc", ".xlsx", ".xls"}
+ALLOWED_EXT = {".pdf", ".docx", ".xlsx"}
+# Устаревшие двоичные форматы (Word 97–2003, Excel 97–2003) парсеры не читают:
+# раньше такой файл принимался и падал уже при обработке. Теперь отказ сразу,
+# с подсказкой как сохранить.
+LEGACY_EXT = {".doc": ".docx", ".xls": ".xlsx"}
 DEMO_CATEGORY = "Demo"
 
 # RU/EN-двойники демо-пака: удаление одного документа сносит и его перевод
@@ -56,6 +60,12 @@ async def upload_document(
     ws: WorkspaceContext = Depends(get_workspace),
 ):
     ext = Path(file.filename or "").suffix.lower()
+    if ext in LEGACY_EXT:
+        raise HTTPException(
+            400,
+            f"Формат {ext} не поддерживается. Сохраните файл в формате "
+            f"{LEGACY_EXT[ext]} (Файл → Сохранить как).",
+        )
     if ext not in ALLOWED_EXT:
         raise HTTPException(400, f"Формат {ext or '?'} не поддерживается. Разрешены: PDF, Word, Excel.")
 
