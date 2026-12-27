@@ -43,7 +43,7 @@ workspace-scoped SQL (documents, conversations) ← citations + answer eval ← 
   no-op) — [ADR-003](docs/adr/ADR-003-workspace-isolation.md).
 - Negative control on live GLM-5.3-flash: ws_a chat does not cite the ws_b
   fact; ws_b chat cites its own.
-- 298 tests; known rejected optimizations documented with evidence —
+- 318 tests; known rejected optimizations documented with evidence —
   [docs/report-mws-ai.md](docs/report-mws-ai.md) §8.
 
 ### 🔗 Live demo → **https://lyakoway-rag-chat.hf.space**
@@ -70,7 +70,7 @@ idle takes ~50 s to wake up.</sub>
 | Cost per question · GLM-5.3-flash        | ≈ $0.0002 measured (~5,000 questions per $1) |
 | Vector search via API · p50              | 18 ms                      |
 | Demo pack indexing · 6 files → 12 chunks | 0.7 s                      |
-| pytest tests + CI                        | 298 (65 app + 233 other)   |
+| pytest tests + CI                        | 318 (85 app + 233 other)   |
 
 ## What the project is for
 
@@ -145,7 +145,7 @@ lost, and a model default set by latency — not by a tutorial.
 | **Default model**  | GLM-5.3-flash · TTFT ~2.5–3.0 s                 | **Shipped:** GLM-4.5-flash sits at 25–50 s on the same pipeline, the pipeline itself adds <1% |
 | Held-out retrieval | Recall@1 87.2% · Recall@3 97.9%                 | Supporting number on the public pack. Mixed-language queries are still open                  |
 | Answer judge       | 5.0/5 on three axes, same model family          | Supporting only. A strict eval needs an independent judge or a human                         |
-| Reliability        | 298 pytest tests + CI                           | Critical paths (errors, empty docs, agent loops) are under automated tests                   |
+| Reliability        | 318 pytest tests + CI                           | Critical paths (errors, empty docs, agent loops) are under automated tests                   |
 
 Bold rows are keep / reject decisions. The absolute scores below them are
 supporting measurements, not headline claims.
@@ -169,7 +169,7 @@ supporting measurements, not headline claims.
    no prompts, answers, filenames or keys in logs).
 5. **Reproducible quality** — tests, CI, isolated eval environment and
    regression control: the eval index is rebuilt from scratch on every run.
-   298 pytest tests + GitHub Actions.
+   318 pytest tests + GitHub Actions.
 
 ## Architecture
 
@@ -224,7 +224,7 @@ supporting measurements, not headline claims.
 - **Failure handling** — provider timeout, tool-step errors and graceful
   recovery.
 - **Observability** — model, sources, latency, errors and user feedback.
-- **Testing** — 298 pytest tests (app + benchmark tools): RAG pipeline · hybrid
+- **Testing** — 318 pytest tests (app + benchmark tools): RAG pipeline · hybrid
   retrieval · document parsing · citations · API/SSE · error handling ·
   benchmark metrics and deterministic answer checks. CI on GitHub Actions.
 - **Reproducibility** — the evaluation index is rebuilt from scratch on every
@@ -327,7 +327,9 @@ cd backend && .venv/bin/python scripts/make_samples.py
 | **Ollama (local)**     | install [Ollama](https://ollama.com), `ollama pull llama3.2:3b` (see below)                                                                                                                         |
 
 Unavailable models are marked with a grey dot in the dropdown (no key / model
-not pulled / server not running).
+not pulled / server not running). A request for an unavailable model is
+rejected with `HTTP 409` and an explanatory message — it is never silently
+answered by the offline demo model.
 
 > **Z.ai** — an OpenAI-compatible endpoint (`https://api.z.ai/api/paas/v4`),
 > reachable without a VPN. The provider supports a custom `base_url`, so any
@@ -553,10 +555,10 @@ dashboard variables on Render, shell variables for Docker):
 
 ## Tests
 
-The backend is covered with **298 pytest tests**: 65 app tests (parsers
+The backend is covered with **318 pytest tests**: 85 app tests (parsers
 (PDF/DOCX/XLSX), chunking, language detection (RU/EN/中文/日本語/한국어), RAG
 pipeline and hybrid retrieval, citations / source mapping, the agent tool loop
-(fake providers), API/SSE flows and error handling) + 233 benchmark-tool, launch-smoke,
+(fake providers), API/SSE flows, input limits, model availability and error handling) + 233 benchmark-tool, launch-smoke,
 workspace-isolation and safety tests
 (percentile/Recall/MRR math, deterministic answer checks, judge-output parsing,
 timing aggregation). Tests run in an isolated `backend/data/test/` store —
@@ -591,6 +593,10 @@ CI (GitHub Actions) runs four jobs on every push:
   [`frontend/vite.config.ts`](frontend/vite.config.ts).
 - Data (uploaded files, vector index, history) lives in `backend/data/` and is
   not committed.
+- **Input limits (server-side).** Chat message ≤ 4000 characters, search query
+  ≤ 1000, at most 50 documents in a chat filter, upload ≤ 50 MB. Formats: PDF,
+  DOCX, XLSX — legacy `.doc` / `.xls` are rejected with a hint to re-save the
+  file. An over-limit chat or search request gets `422` and is not stored.
 - **Settings via link.** Initial language and theme can be set with query
   parameters: `http://localhost:5173/?lang=en&theme=light` (`lang` = `ru`|`en`,
   `theme` = `light`|`dark`). Resolution ladder: URL → `localStorage` → defaults
