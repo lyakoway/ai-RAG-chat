@@ -39,3 +39,48 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run build
+      # The template is rendered by the nginx image entrypoint exactly as in
+      # frontend/Dockerfile (envsubst filtered to BACKEND_HOSTPORT), then checked
+      # by nginx itself. 127.0.0.1: nginx -t resolves the upstream host.
+      - name: nginx config renders and validates
+        run: |
+          docker run --rm \
+            -v "$PWD/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro" \
+            -e BACKEND_HOSTPORT=127.0.0.1:8000 \
+            -e NGINX_ENVSUBST_FILTER=BACKEND_HOSTPORT \
+            nginx:1.27-alpine nginx -t
+
+  boot:
+    name: Boot from .env.example (Quick start)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      # Same path as a fresh clone: no .env, no manually exported variables.
+      - name: Import the app with .env.example only
+        run: python scripts/smoke_quickstart.py
+
+  docker:
+    name: Docker image boots and serves the demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build image
+        run: docker build -t ai-rag-chat:ci .
+      # User path after `docker run`: health → model list → demo pack → all ready.
+      # Generous timeouts: a fresh container downloads the embedding model on
+      # the first request. The script needs stdlib only.
+      - name: Smoke-test the container
+        run: python backend/scripts/smoke_docker.py ai-rag-chat:ci --boot-timeout 300 --ingest-timeout 600
