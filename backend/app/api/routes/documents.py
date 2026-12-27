@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import WorkspaceContext, get_scoped, get_workspace
+from app.api.rate_limit import rate_limit
 from app.config import get_settings
 from app.core import vectorstore
 from app.core.ingestion import detect_lang_from_filename, ingest_document
@@ -51,7 +52,8 @@ def _run_ingestion(document_id: str, path: str) -> None:
         db.close()
 
 
-@router.post("", response_model=DocumentOut, status_code=201)
+@router.post("", response_model=DocumentOut, status_code=201,
+             dependencies=[Depends(rate_limit("upload"))])
 async def upload_document(
     background: BackgroundTasks,
     file: UploadFile = File(...),
@@ -116,7 +118,8 @@ async def upload_document(
     return doc
 
 
-@router.post("/demo", response_model=list[DocumentOut], status_code=201)
+@router.post("/demo", response_model=list[DocumentOut], status_code=201,
+             dependencies=[Depends(rate_limit("upload"))])
 def load_demo_documents(
     background: BackgroundTasks, db: Session = Depends(get_db),
     ws: WorkspaceContext = Depends(get_workspace),

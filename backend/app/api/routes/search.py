@@ -16,6 +16,7 @@ from app.config import get_settings
 from app.core import vectorstore
 from app.core.embeddings import active_model_name
 from app.api.deps import WorkspaceContext, get_workspace
+from app.api.rate_limit import rate_limit
 from app.db.session import get_db
 from app.schemas.dto import SearchResponse, Source
 
@@ -28,7 +29,8 @@ _TOP_K_MIN, _TOP_K_MAX = 1, 50
 _QUERY_MAX_CHARS = 1000
 
 
-@router.get("", response_model=SearchResponse)
+@router.get("", response_model=SearchResponse,
+            dependencies=[Depends(rate_limit("search"))])
 def vector_search(
     q: str = Query(..., min_length=1, max_length=_QUERY_MAX_CHARS,
                    description="Поисковый запрос"),

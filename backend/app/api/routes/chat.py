@@ -21,6 +21,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.deps import WorkspaceContext, get_scoped, get_workspace
+from app.api.rate_limit import rate_limit
 from app.core import agent as agent_loop
 from app.core import rag
 from app.db.models import Conversation, Message
@@ -94,7 +95,7 @@ def _sse(event: str, data: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
-@router.post("")
+@router.post("", dependencies=[Depends(rate_limit("chat"))])
 async def chat(
     req: ChatRequest, background: BackgroundTasks, db: Session = Depends(get_db),
     ws: WorkspaceContext = Depends(get_workspace),

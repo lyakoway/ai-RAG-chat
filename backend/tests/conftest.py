@@ -53,3 +53,13 @@ def demo_loaded(client):
     r = client.post("/api/documents/demo")
     assert r.status_code == 201
     return r.json()
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits():
+    """Счётчики rate limit не накапливаются между тестами одного workspace."""
+    from app.api import rate_limit
+
+    rate_limit.reset()
+    yield
+    rate_limit.reset()
