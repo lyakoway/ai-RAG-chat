@@ -1,15 +1,19 @@
 """Ingestion service: parse -> chunk -> embed -> index, updating the DB row."""
 from __future__ import annotations
 
+import logging
 import re
 from pathlib import Path
 
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.core import vectorstore
 from app.core.chunking import chunk_segments
 from app.db.models import Document
 from app.parsers.base import ParseError, page_count, parse_document
+
+logger = logging.getLogger("app.ingestion")
 
 _CYRILLIC = re.compile(r"[а-яё]", re.IGNORECASE)
 _LATIN = re.compile(r"[a-z]", re.IGNORECASE)
@@ -51,6 +55,20 @@ def ingest_document(db: Session, document: Document, path: Path) -> None:
     """Runs synchronously (called from a background task). Updates status."""
     try:
         segments = parse_document(path, document.content_type)
+        # Пределы ресурсов (Stage 9): слишком большой документ не доходит до
+        # чанкинга и эмбеддингов — ParseError ниже даёт status="error".
+        settings = get_settings()
+        pages = page_count(segments)
+        if pages > settings.max_doc_pages:
+            raise ParseError(
+                f"В документе {pages} страниц — больше лимита {settings.max_doc_pages}"
+            )
+        total_chars = sum(len(s.text) for s in segments)
+        if total_chars > settings.max_doc_chars:
+            raise ParseError(
+                f"В документе {total_chars} символов текста — "
+                f"больше лимита {settings.max_doc_chars}"
+            )
         chunks = chunk_segments(segments)
         if not document.workspace_id:
             # После migrate phase 1 Document без ws невозможен; отсутствие —
@@ -77,8 +95,11 @@ def ingest_document(db: Session, document: Document, path: Path) -> None:
         document.status = "error"
         document.error = str(exc)
     except Exception as exc:  # noqa: BLE001
+        # Пользователю — только тип исключения: текст может содержать
+        # внутренние пути и аргументы. Полный traceback — в лог сервера.
         document.status = "error"
-        document.error = f"Ошибка обработки: {exc}"
+        document.error = f"Ошибка обработки: {type(exc).__name__}"
+        logger.exception("ingest failed document_id=%s", document.id)
     finally:
         db.add(document)
         db.commit()

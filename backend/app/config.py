@@ -76,6 +76,25 @@ class Settings(BaseSettings):
     # файла. Применяет схема ChatRequest (schemas/dto.py): 422 до любой работы
     # обработчика — retrieval и LLM такой запрос не видят.
     chat_message_max_chars: int = 4000
+
+    # --- Resource limits for document processing (Stage 9) ---
+    # Суммарный распакованный размер членов docx/xlsx (zip): архивная бомба
+    # отсекается до парсера. PDF проверяется по числу страниц ниже.
+    max_unpacked_mb: int = 200
+    # Страниц и символов текста в одном документе после парсинга: длиннее —
+    # status="error" с пояснением, чанки не создаются.
+    max_doc_pages: int = 500
+    max_doc_chars: int = 2_000_000
+
+    # --- Rate limiting (Stage 9, решения D4/D5) ---
+    # Ключ — (kind, workspace_id), не IP: за прокси (HF Spaces, nginx) все
+    # посетители demo-режима и так один workspace, а X-Forwarded-For
+    # подделывается. In-process: один uvicorn worker (WEB_CONCURRENCY > 1
+    # не поддерживается — in-memory state: rate limit, кэш BM25, lru_cache).
+    rate_limit_enabled: bool = True
+    rate_limit_chat_per_min: int = 30
+    rate_limit_upload_per_min: int = 20
+    rate_limit_search_per_min: int = 120
     # Бюджет токенов на блок CONTEXT в промпте. Текущий демо-корпус укладывается
     # в ~2–3k токенов (5 чанков); 3000 сохраняет текущее поведение и защищает
     # от раздувания промпта при top_k близком к капу или длинных чанках.
@@ -119,10 +138,12 @@ class Settings(BaseSettings):
     rerank_model: str = "BAAI/bge-reranker-base"  # multilingual, local ONNX (~1 GB)
 
     # --- LLM provider keys (optional) ---
-    openai_api_key: str | None = None
-    anthropic_api_key: str | None = None
+    # repr=False: сообщение об ошибке настроек печатает repr — ключи не должны
+    # в него попадать (как и workspace_tokens ниже).
+    openai_api_key: str | None = Field(default=None, repr=False)
+    anthropic_api_key: str | None = Field(default=None, repr=False)
     # Z.ai (Zhipu GLM) — OpenAI-совместимый эндпоинт, доступен без VPN.
-    zai_api_key: str | None = None
+    zai_api_key: str | None = Field(default=None, repr=False)
     ollama_base_url: str = "http://localhost:11434"
     # GLM-4.5/4.6 — «думающие» модели: рассуждения дают большую часть задержки
     # до первого токена (мы их не стримим). Отключены по умолчанию; включить:
