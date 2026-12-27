@@ -1,0 +1,21 @@
+# Build context of the single-container image (root Dockerfile).
+# Only frontend/ and backend/{requirements.txt,app,samples} are COPYed: the rest
+# is not sent to the daemon — no local venvs, user data, backups or models.
+.git
+.github
+.kilo
+**/.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.DS_Store
+backend/.env
+backend/data
+backend/backups
+backend/benchmarks
+backend/tests
+backend/eval
+backend/scripts
+results

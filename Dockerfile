@@ -21,6 +21,11 @@ RUN npm run build          # -> /fe/dist
 FROM python:3.12-slim
 ENV PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
+# Образ = публичное демо: единый workspace "default" без токена. Без этой
+# переменной приложение стартует в strict-режиме и падает без WORKSPACE_TOKENS.
+# Для защищённого деплоя задайте в окружении WORKSPACE_AUTH_MODE=strict и
+# WORKSPACE_TOKENS — переменные окружения перекрывают это значение.
+ENV WORKSPACE_AUTH_MODE=demo
 
 WORKDIR /app
 

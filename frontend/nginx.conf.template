@@ -4,6 +4,12 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # Basic security headers. CSP is set nowhere on purpose: it needs separate
+    # tuning for the analytics (Metrika/GA4) and the embedded document viewer.
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
     # SPA fallback
     location / {
         try_files $uri $uri/ /index.html;
@@ -22,5 +28,8 @@ server {
         proxy_cache off;
         proxy_read_timeout 3600s;
         chunked_transfer_encoding on;
+        # Slightly above the backend upload limit (50 MB): an oversized file gets
+        # the backend's own 413 message, not nginx's default 1 MB rejection.
+        client_max_body_size 52m;
     }
 }

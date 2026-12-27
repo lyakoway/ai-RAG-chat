@@ -10,6 +10,8 @@ COPY requirements.txt .
 RUN pip install --upgrade pip && pip install -r requirements.txt
 
 COPY app ./app
+# Demo documents for the one-click loader (POST /api/documents/demo).
+COPY samples ./samples
 
 # Persistent data (uploads, chroma index, sqlite) lives here — mount a volume.
 VOLUME ["/app/data"]

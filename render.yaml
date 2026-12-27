@@ -21,6 +21,15 @@ services:
         sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      - key: ZAI_API_KEY
+        sync: false
+      # Workspace auth. В образе задан demo-режим (публичное демо). Для
+      # защищённого деплоя задайте здесь strict и WORKSPACE_TOKENS
+      # (token=workspace_id,…): переменные окружения перекрывают образ.
+      - key: WORKSPACE_AUTH_MODE
+        sync: false
+      - key: WORKSPACE_TOKENS
+        sync: false
       # Аналитика (Vite вшивает на build; задайте ID счётчиков в дашборде).
       - key: VITE_YANDEX_METRIKA_ID
         sync: false

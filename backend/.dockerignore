@@ -1,5 +1,12 @@
 .venv
 data
 .env
+# Не попадают в образ и не должны уходить в build context: бэккопии боевой базы,
+# локальные модели (~12 ГБ), тесты и наборы данных.
+backups
+benchmarks
+tests
+eval
+.pytest_cache
 __pycache__
 *.pyc

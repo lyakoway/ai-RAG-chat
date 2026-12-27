@@ -11,6 +11,13 @@ if [ ! -d backend/.venv ]; then
   backend/.venv/bin/pip install -q -r backend/requirements.txt
 fi
 
+# Без .env приложение стартует в strict-режиме и падает без WORKSPACE_TOKENS:
+# создаём .env из примера (demo-режим). Свои ключи — дописать в backend/.env.
+if [ ! -f backend/.env ]; then
+  echo "▶ Создаю backend/.env из .env.example (demo-режим workspace)"
+  cp backend/.env.example backend/.env
+fi
+
 echo "▶ Запускаю backend на http://localhost:8000"
 ( cd backend && .venv/bin/uvicorn app.main:app --reload --port 8000 ) &
 BACK_PID=$!

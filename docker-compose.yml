@@ -2,9 +2,15 @@ services:
   backend:
     build: ./backend
     environment:
-      # Раскомментируйте и задайте ключи для реальных моделей:
-      # - OPENAI_API_KEY=${OPENAI_API_KEY:-}
-      # - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      # Workspace auth: demo по умолчанию (единый workspace без токена).
+      # Защищённый запуск:
+      #   WORKSPACE_AUTH_MODE=strict WORKSPACE_TOKENS=token1=ws1 docker compose up --build
+      - WORKSPACE_AUTH_MODE=${WORKSPACE_AUTH_MODE:-demo}
+      - WORKSPACE_TOKENS=${WORKSPACE_TOKENS:-}
+      # Ключи провайдеров берутся из окружения оболочки; пустые = демо-режим (mock).
+      - ZAI_API_KEY=${ZAI_API_KEY:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
       - OLLAMA_BASE_URL=${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
     volumes:
       - backend_data:/app/data          # uploads + chroma + sqlite
