@@ -56,7 +56,12 @@ export function streamChat(
         body: JSON.stringify(req),
         signal: controller.signal,
       })
-      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
+      if (!res.ok || !res.body) {
+        // Сервер объясняет отказ текстом ({"detail": "..."}): показываем его, а не
+        // голый код. Если такого текста нет (не JSON, или detail — список ошибок
+        // валидации 422), остаётся код состояния, как раньше.
+        throw new Error((await errorDetail(res)) ?? `HTTP ${res.status}`)
+      }
 
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -108,6 +113,16 @@ export function streamChat(
   })()
 
   return controller
+}
+
+/** Текст отказа из тела ответа {"detail": "..."}; null, если его нет. */
+async function errorDetail(res: Response): Promise<string | null> {
+  try {
+    const body = (await res.json()) as { detail?: unknown }
+    return typeof body.detail === 'string' && body.detail.trim() ? body.detail : null
+  } catch {
+    return null
+  }
 }
 
 function dispatch(frame: string, handlers: ChatStreamHandlers) {
