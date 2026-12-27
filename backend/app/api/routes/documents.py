@@ -120,7 +120,11 @@ def load_demo_documents(
     if not samples_dir.is_dir():
         raise HTTPException(404, "Демо-файлы недоступны на сервере")
 
-    existing = set(db.scalars(select(Document.filename)))
+    # «Уже загружен» считается внутри workspace: без фильтра второй workspace
+    # получал 0 документов (файлы с теми же именами были у первого).
+    existing = set(db.scalars(
+        select(Document.filename).where(Document.workspace_id == ws.workspace_id)
+    ))
     created: list[Document] = []
     for path in sorted(samples_dir.iterdir()):
         ext = path.suffix.lower()
@@ -233,7 +237,9 @@ def delete_document(
         ]
 
     for doc_id in ids:
-        vectorstore.delete_document(doc_id)
+        # workspace_id обязателен: удаление только в пределах своего workspace
+        # (без него vectorstore.delete_document поднимает ValueError).
+        vectorstore.delete_document(doc_id, ws.workspace_id)
         target = db.get(Document, doc_id)
         if target is None:
             continue
