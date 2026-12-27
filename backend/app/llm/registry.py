@@ -5,6 +5,7 @@ so the user understands why they can't be selected.
 """
 from __future__ import annotations
 
+import asyncio
 from dataclasses import dataclass
 
 from app.llm.base import LLMProvider
@@ -84,7 +85,11 @@ def list_models() -> list[dict]:
 
 
 def get_provider(model_id: str) -> LLMProvider:
-    """Resolve a model id to a provider instance, falling back to mock."""
+    """Resolve a model id to a provider instance, falling back to mock.
+
+    Used by the benchmark tools, where a run must not stop on a missing key.
+    The chat route uses resolve_provider / aresolve_provider instead.
+    """
     spec = _BY_ID.get(model_id)
     if spec is None:
         return MockProvider()
@@ -93,3 +98,23 @@ def get_provider(model_id: str) -> LLMProvider:
         # Graceful degradation: keep the app usable in a portfolio demo.
         return MockProvider()
     return provider
+
+
+def resolve_provider(model_id: str) -> LLMProvider | None:
+    """Провайдер, если модель существует и доступна; иначе None — без подмены на mock."""
+    spec = _BY_ID.get(model_id)
+    if spec is None:
+        return None
+    provider = _build(spec)
+    return provider if provider.available() else None
+
+
+async def aresolve_provider(model_id: str) -> LLMProvider | None:
+    """То же без блокировки event loop: available() у Ollama делает HTTP-запрос."""
+    return await asyncio.to_thread(resolve_provider, model_id)
+
+
+def model_label(model_id: str) -> str:
+    """Человекочитаемое имя модели; для неизвестного id — сам id."""
+    spec = _BY_ID.get(model_id)
+    return spec.label if spec else model_id

@@ -26,7 +26,7 @@ from app.core import rag
 from app.db.models import Conversation, Message
 from app.db.session import SessionLocal, get_db
 from app.llm.base import ChatMessage
-from app.llm.registry import get_provider
+from app.llm.registry import aresolve_provider, model_label
 from app.schemas.dto import ChatRequest
 
 router = APIRouter(prefix="/api/chat", tags=["chat"])
@@ -103,6 +103,22 @@ async def chat(
     if mode not in ("rag", "agent"):
         mode = "rag"
 
+    # 0. Модель должна быть доступной, иначе явный 409: раньше недоступная
+    # модель молча подменялась демо-провайдером, и пользователь не мог отличить
+    # демо-ответ от настоящего. Проверка стоит до создания диалога и записи
+    # сообщения — отказ не оставляет следов.
+    provider = await aresolve_provider(req.model)
+    if provider is None:
+        label = model_label(req.model)
+        detail = (
+            f"Model “{label}” is unavailable: check the provider API key "
+            f"or that the local server is running."
+            if req.lang == "en" else
+            f"Модель «{label}» недоступна: проверьте ключ провайдера или что "
+            f"локальный сервер запущен."
+        )
+        raise HTTPException(status_code=409, detail=detail)
+
     # 1. Resolve / create the conversation and persist the user message.
     # Workspace scope: чужой conversation_id → 404 (не раскрываем существование).
     conv = (
@@ -141,7 +157,6 @@ async def chat(
     ).all()
     history = [ChatMessage(role=m.role, content=m.content) for m in reversed(history_rows)]
 
-    provider = get_provider(req.model)
     conv_id = conv.id
 
     if mode == "agent":
