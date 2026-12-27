@@ -43,7 +43,7 @@ workspace-scoped SQL (documents, conversations) ← citations + answer eval ← 
   no-op) — [ADR-003](docs/adr/ADR-003-workspace-isolation.md).
 - Negative control on live GLM-5.3-flash: ws_a chat does not cite the ws_b
   fact; ws_b chat cites its own.
-- 291 tests; known rejected optimizations documented with evidence —
+- 298 tests; known rejected optimizations documented with evidence —
   [docs/report-mws-ai.md](docs/report-mws-ai.md) §8.
 
 ### 🔗 Live demo → **https://lyakoway-rag-chat.hf.space**
@@ -70,7 +70,7 @@ idle takes ~50 s to wake up.</sub>
 | Cost per question · GLM-5.3-flash        | ≈ $0.0002 measured (~5,000 questions per $1) |
 | Vector search via API · p50              | 18 ms                      |
 | Demo pack indexing · 6 files → 12 chunks | 0.7 s                      |
-| pytest tests + CI                        | 291 (63 app + 228 other)   |
+| pytest tests + CI                        | 298 (65 app + 233 other)   |
 
 ## What the project is for
 
@@ -145,7 +145,7 @@ lost, and a model default set by latency — not by a tutorial.
 | **Default model**  | GLM-5.3-flash · TTFT ~2.5–3.0 s                 | **Shipped:** GLM-4.5-flash sits at 25–50 s on the same pipeline, the pipeline itself adds <1% |
 | Held-out retrieval | Recall@1 87.2% · Recall@3 97.9%                 | Supporting number on the public pack. Mixed-language queries are still open                  |
 | Answer judge       | 5.0/5 on three axes, same model family          | Supporting only. A strict eval needs an independent judge or a human                         |
-| Reliability        | 291 pytest tests + CI                           | Critical paths (errors, empty docs, agent loops) are under automated tests                   |
+| Reliability        | 298 pytest tests + CI                           | Critical paths (errors, empty docs, agent loops) are under automated tests                   |
 
 Bold rows are keep / reject decisions. The absolute scores below them are
 supporting measurements, not headline claims.
@@ -169,7 +169,7 @@ supporting measurements, not headline claims.
    no prompts, answers, filenames or keys in logs).
 5. **Reproducible quality** — tests, CI, isolated eval environment and
    regression control: the eval index is rebuilt from scratch on every run.
-   291 pytest tests + GitHub Actions.
+   298 pytest tests + GitHub Actions.
 
 ## Architecture
 
@@ -224,7 +224,7 @@ supporting measurements, not headline claims.
 - **Failure handling** — provider timeout, tool-step errors and graceful
   recovery.
 - **Observability** — model, sources, latency, errors and user feedback.
-- **Testing** — 291 pytest tests (app + benchmark tools): RAG pipeline · hybrid
+- **Testing** — 298 pytest tests (app + benchmark tools): RAG pipeline · hybrid
   retrieval · document parsing · citations · API/SSE · error handling ·
   benchmark metrics and deterministic answer checks. CI on GitHub Actions.
 - **Reproducibility** — the evaluation index is rebuilt from scratch on every
@@ -247,6 +247,11 @@ two-workspace verification: [docs/migration-plan.md](docs/migration-plan.md),
 The app runs **without keys** — in demo mode (mock LLM) with local embeddings.
 For real answers add keys to `backend/.env`.
 
+`backend/.env` is **required to start**: it sets `WORKSPACE_AUTH_MODE=demo`
+(one shared workspace, no token). The app's built-in default is `strict`, which
+refuses to start without `WORKSPACE_TOKENS` — so a clone without `.env` fails on
+purpose. Both launch paths below create the file from `.env.example`.
+
 ### 1. Backend
 
 ```bash
@@ -254,7 +259,7 @@ cd backend
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env         # optional: add your keys
+cp .env.example .env         # required: demo workspace auth; add your keys here
 uvicorn app.main:app --reload --port 8000
 ```
 
@@ -274,7 +279,7 @@ Open <http://localhost:5173>.
 ### One command (local)
 
 ```bash
-./dev.sh        # starts backend (:8000) and frontend (:5173)
+./dev.sh        # starts backend (:8000) and frontend (:5173); creates backend/.env on the first run
 ```
 
 ### Via Docker
@@ -284,10 +289,19 @@ docker compose up --build
 # frontend: http://localhost:5173   (nginx proxies /api to the backend)
 ```
 
-Keys can be passed through environment variables:
+Compose starts in demo mode (one shared workspace, no token) and takes keys
+from the environment:
 
 ```bash
 OPENAI_API_KEY=sk-... docker compose up --build
+```
+
+Protected setup — strict mode with per-workspace tokens (clients send
+`X-Workspace-Key: <token>`):
+
+```bash
+WORKSPACE_AUTH_MODE=strict WORKSPACE_TOKENS=alice-token=ws-alice,bob-token=ws-bob \
+  docker compose up --build
 ```
 
 ### Demo documents
@@ -519,16 +533,30 @@ Python backend serving the static files from `/app/static`.
   [README.md](README.md).
 - Keys are set as **Space secrets** (`ZAI_API_KEY` etc.) and never enter the
   code.
+- The image bakes in `WORKSPACE_AUTH_MODE=demo` (public demo: one shared
+  workspace). Environment variables override it, so a protected deploy only
+  needs `WORKSPACE_AUTH_MODE=strict` + `WORKSPACE_TOKENS` set on the host.
 - For a local two-service setup there is
   [`docker-compose.yml`](docker-compose.yml) (nginx proxies `/api` to the
   backend) — see [Via Docker](#via-docker).
 
+Runtime configuration (environment variables; Space secrets on Hugging Face,
+dashboard variables on Render, shell variables for Docker):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `WORKSPACE_AUTH_MODE` | `demo` in the image, `strict` when unset | `demo` — one shared workspace, optional `X-Workspace` label; `strict` — token required |
+| `WORKSPACE_TOKENS` | — | `token=workspace_id,…`; **required** in strict mode, the app refuses to start without it |
+| `ZAI_API_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY` | — | LLM providers; with no key the app runs the offline mock model |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | Local Ollama server |
+| `VITE_YANDEX_METRIKA_ID`, `VITE_GA4_MEASUREMENT_ID` | — | Analytics counters, baked in at build time |
+
 ## Tests
 
-The backend is covered with **291 pytest tests**: 63 app tests (parsers
+The backend is covered with **298 pytest tests**: 65 app tests (parsers
 (PDF/DOCX/XLSX), chunking, language detection (RU/EN/中文/日本語/한국어), RAG
 pipeline and hybrid retrieval, citations / source mapping, the agent tool loop
-(fake providers), API/SSE flows and error handling) + 228 benchmark-tool,
+(fake providers), API/SSE flows and error handling) + 233 benchmark-tool, launch-smoke,
 workspace-isolation and safety tests
 (percentile/Recall/MRR math, deterministic answer checks, judge-output parsing,
 timing aggregation). Tests run in an isolated `backend/data/test/` store —
@@ -540,8 +568,14 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-CI (GitHub Actions) runs the backend tests and the frontend build on every
-push.
+CI (GitHub Actions) runs four jobs on every push:
+
+| Job | What it proves |
+|---|---|
+| `backend` | `pytest -q` — the full suite |
+| `frontend` | `tsc` + `vite build` |
+| `boot` | the app imports with `.env.example` only — no `.env`, no exported variables (`scripts/smoke_quickstart.py`) |
+| `docker` | the root image builds, the container starts and serves the user path: health → model list → demo pack → all documents ready (`scripts/smoke_docker.py`) |
 
 ## Stack
 
