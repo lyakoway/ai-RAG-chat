@@ -37,10 +37,10 @@ Demo documents: `curl -X POST http://localhost:8000/api/documents/demo`.
 
 ```bash
 cd backend
-.venv/bin/pytest -q                # full suite (331; no network)
+.venv/bin/pytest -q                # full suite (345; no network)
 ```
 
-Result: `331 passed`. No live-API tests in the suite (the `live` marker in
+Result: `345 passed`. No live-API tests in the suite (the `live` marker in
 pytest.ini is reserved and excluded by default: `-m 'not live'`).
 
 ## 4. Retrieval evaluation (dense / bm25 / hybrid)
@@ -229,10 +229,10 @@ WORKSPACE_AUTH_MODE=demo .venv/bin/uvicorn app.main:app --reload --port 8000
 
 ```bash
 cd backend
-.venv/bin/pytest -q                # полный suite (331; сеть не нужна)
+.venv/bin/pytest -q                # полный suite (345; сеть не нужна)
 ```
 
-Результат: `331 passed`. Live-API тестов в suite нет (маркер `live` в
+Результат: `345 passed`. Live-API тестов в suite нет (маркер `live` в
 pytest.ini зарезервирован и исключён по умолчанию: `-m 'not live'`).
 
 ## 4. Retrieval evaluation (dense / bm25 / hybrid)
