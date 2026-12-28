@@ -49,6 +49,9 @@ from benchmarks.metrics import command_line, git_commit, iso_utc, save_results  
 from benchmarks.prompt_variants import build_variants, prompts_sha256, render  # noqa: E402
 
 CITATION_RE = re.compile(r"\[(\d{1,2})\]")
+# Маркер отказа «информации о X нет» с любыми 0–6 словами между темой и «нет»
+# (Stage 10A.3): «информации об ИНН в документах компании нет».
+REFUSAL_MARKER_RE = re.compile(r"информац\w*(?:\s+\w+){0,6}\s+нет")
 RETRY_BACKOFF_S = 2.0  # пауза между попытками генерации: backoff * номер попытки
 
 
@@ -68,6 +71,11 @@ def parse_args() -> argparse.Namespace:
                    help="попыток генерации на вопрос (повтор при исключении или пустом ответе)")
     p.add_argument("--gen-timeout", type=float, default=180.0,
                    help="таймаут одной попытки генерации, секунды")
+    p.add_argument("--repeat", type=int, default=1,
+                   help="N независимых генераций на вопрос по одному retrieval/промпту; "
+                        "в артефакт пишутся repeats/stability, aggregates — среднее "
+                        "по повторам. Судья оценивает каждый повтор (дороже). При 1 "
+                        "форма артефакта прежняя")
     p.add_argument("--answers-from", default=None,
                    help="JSON с готовыми ответами (results/…_local_answers.json) вместо живого вызова --model")
     p.add_argument("--label", default="")
@@ -153,7 +161,8 @@ def check_refusal(answer: str, forbidden_terms: list[str],
     refusal_markers_en = ["couldn't find", "could not find", "no information", "not found",
                           "not mentioned", "isn't mentioned", "is not mentioned", "no mention",
                           "not covered", "don't have", "do not have", "no relevant", "not available"]
-    has_marker = any(m in norm for m in refusal_markers_ru + refusal_markers_en)
+    has_marker = (any(m in norm for m in refusal_markers_ru + refusal_markers_en)
+                  or bool(REFUSAL_MARKER_RE.search(norm)))
     return {
         "no_fact_leak": not leaked and not leaked_patterns,
         "leaked_terms": leaked,
@@ -388,6 +397,11 @@ def compute_aggregates(rows: list[dict], *, judge_enabled: bool = True) -> dict:
         "n_refusal_questions": len(refusal_rows),
         "refusal_no_hallucination_rate": rate(refusal_rows, lambda r: r["refusal"]["passed"]),
         "refusal_strict_no_citations_rate": rate(refusal_rows, lambda r: r["refusal"]["passed_strict"]),
+        # Диагностический (в gate не входит): доля отказов с явным маркером отказа
+        # в тексте — показывает, сколько «passed» — настоящие формулировки отказа,
+        # а сколько прошли только из-за отсутствия запрещённых фактов.
+        "refusal_marker_rate": rate(
+            refusal_rows, lambda r: r["refusal"].get("explicit_refusal_marker")),
         "n_judged": len(judged),
         "judge_coverage": round(len(judged) / len(generated), 4)
         if judge_enabled and generated else None,
@@ -400,7 +414,37 @@ def compute_aggregates(rows: list[dict], *, judge_enabled: bool = True) -> dict:
     }
 
 
-async def main_async(args) -> None:
+def _primary_check_passed(row: dict) -> bool:
+    """Главная проверка вопроса: correctness (answer) / refusal (refusal).
+    Сбой генерации — неуспех повторa."""
+    if row.get("gen_error"):
+        return False
+    check = row["correctness"] if row["kind"] == "answer" else row["refusal"]
+    return bool(check["passed"])
+
+
+def _stability(rows: list[dict], repeats: int) -> dict[str, float]:
+    """Стабильность вопроса: доля повторов, где главная проверка прошла."""
+    by_qid: dict[str, list[dict]] = {}
+    for r in rows:
+        by_qid.setdefault(r["question_id"], []).append(r)
+    return {
+        qid: round(sum(1 for r in rs if _primary_check_passed(r)) / repeats, 4)
+        for qid, rs in by_qid.items()
+    }
+
+
+def _mean_aggregates(per_repeat: list[dict]) -> dict:
+    """Среднее по повторам для каждого агрегата (None, если во всех повторах None)."""
+    out = {}
+    for key in per_repeat[0]:
+        vals = [a[key] for a in per_repeat if a.get(key) is not None]
+        out[key] = round(sum(vals) / len(vals), 4) if vals else None
+    return out
+
+
+async def main_async(args) -> dict:
+    """Прогон; возвращает aggregates + repeats/stability/rows (для тестов)."""
     from app.core import rag
     from app.llm.registry import get_provider
 
@@ -434,72 +478,104 @@ async def main_async(args) -> None:
         print(f"Готовые ответы: {len(ready_answers)} из {args.answers_from}")
 
     rows: list[dict] = []
+    repeat = max(1, getattr(args, "repeat", 1))
     for kind, items in (("answer", answer_qs), ("refusal", negative_qs)):
         for item in items:
             qid = item["id"]
             print(f"[{kind}] {item['q'][:60]}")
             lang = item.get("lang", "ru")
+            # Retrieval и промпт — один на вопрос; повторы отличаются только
+            # генерацией (стохастичность модели, не поиска).
             hits = rag.retrieve(query=item["q"], top_k=args.top_k, workspace_id="default")
             context = build_context(hits, lang)
             system = build_system(hits, lang, templates)
             retrieved_docs = [h["filename"] for h in hits]
 
-            if args.answers_from:
-                ready = ready_answers.get(qid)
-                answer = (ready or {}).get("answer") or ""
-                gen_error = None if ready else "нет готового ответа для вопроса"
-                gen_attempts = None
-                gen_ms = None
-            else:
-                t0 = time.perf_counter()
-                answer, gen_error, gen_attempts = await generate_answer(
-                    answer_provider, system, item["q"], lang,
-                    attempts=args.gen_attempts, timeout_s=args.gen_timeout)
-                gen_ms = round((time.perf_counter() - t0) * 1000, 1)
-                if gen_error:
-                    print(f"  !! сбой генерации: {gen_error}")
+            for repeat_idx in range(repeat):
+                if args.answers_from:
+                    ready = ready_answers.get(qid)
+                    answer = (ready or {}).get("answer") or ""
+                    gen_error = None if ready else "нет готового ответа для вопроса"
+                    gen_attempts = None
+                    gen_ms = None
+                else:
+                    t0 = time.perf_counter()
+                    answer, gen_error, gen_attempts = await generate_answer(
+                        answer_provider, system, item["q"], lang,
+                        attempts=args.gen_attempts, timeout_s=args.gen_timeout)
+                    gen_ms = round((time.perf_counter() - t0) * 1000, 1)
+                    if gen_error:
+                        print(f"  !! сбой генерации (повтор {repeat_idx + 1}): {gen_error}")
 
-            row = {
-                "question_id": qid,
-                "kind": kind,
-                "category": item.get("category"),
-                "question": item["q"],
-                "lang": lang,
-                "retrieved_docs": retrieved_docs,
-                "answer": answer,
-                "answer_chars": len(answer),
-                "gen_error": gen_error,
-                "gen_attempts": gen_attempts,
-                "gen_ms": gen_ms,
-                # finish_reason доступен только для готовых ответов (llama.cpp):
-                # length = генерация оборвана лимитом токенов, stop — завершена.
-                "finish_reason": (ready_answers.get(qid) or {}).get("finish_reason")
-                if args.answers_from else None,
-            }
-            row["repetition"] = check_repetition(answer)
-            if kind == "answer":
-                row["correctness"] = check_must_contain(answer, item["must_contain"])
-                row["completeness"] = check_should_contain(answer, item.get("should_contain", []))
-                row["citations"] = check_citations(answer, n_sources=len(hits))
-                row["citation_target"] = check_citation_target(retrieved_docs, item.get("doc"))
-                row["citation_pr"] = check_citation_precision_recall(answer, hits, item.get("doc"))
-            else:
-                row["refusal"] = check_refusal(answer, item["forbidden_terms"],
-                                               item.get("forbidden_patterns"))
+                row = {
+                    "question_id": qid,
+                    "kind": kind,
+                    "category": item.get("category"),
+                    "question": item["q"],
+                    "lang": lang,
+                    "retrieved_docs": retrieved_docs,
+                    "answer": answer,
+                    "answer_chars": len(answer),
+                    "gen_error": gen_error,
+                    "gen_attempts": gen_attempts,
+                    "gen_ms": gen_ms,
+                    # Индекс повтора виден только при --repeat > 1 (форма
+                    # артефакта при повторе 1 — прежняя).
+                    "repeat": repeat_idx if repeat > 1 else None,
+                    # finish_reason доступен только для готовых ответов (llama.cpp):
+                    # length = генерация оборвана лимитом токенов, stop — завершена.
+                    "finish_reason": (ready_answers.get(qid) or {}).get("finish_reason")
+                    if args.answers_from else None,
+                }
+                row["repetition"] = check_repetition(answer)
+                if kind == "answer":
+                    row["correctness"] = check_must_contain(answer, item["must_contain"])
+                    row["completeness"] = check_should_contain(answer, item.get("should_contain", []))
+                    row["citations"] = check_citations(answer, n_sources=len(hits))
+                    row["citation_target"] = check_citation_target(retrieved_docs, item.get("doc"))
+                    row["citation_pr"] = check_citation_precision_recall(answer, hits, item.get("doc"))
+                else:
+                    row["refusal"] = check_refusal(answer, item["forbidden_terms"],
+                                                   item.get("forbidden_patterns"))
 
-            if judge_provider and not gen_error:
-                row["judge"] = await judge_one(judge_provider, item["q"], context, answer)
-                await asyncio.sleep(0.3)  # бережно к API
-            else:
-                row["judge"] = None
-            rows.append(row)
+                if judge_provider and not gen_error:
+                    row["judge"] = await judge_one(judge_provider, item["q"], context, answer)
+                    await asyncio.sleep(0.3)  # бережно к API
+                else:
+                    row["judge"] = None
+                rows.append(row)
 
     # ---------------------------------------------------------- aggregates
-    aggregates = compute_aggregates(rows, judge_enabled=bool(judge_provider))
+    # --repeat > 1: aggregates — среднее по повторам, repeats/stability рядом;
+    # потребители (citation_gate, compare) читают aggregates и работают как раньше.
+    # getattr: старые вызовы main_async собирают Namespace без repeat.
+    repeat = max(1, getattr(args, "repeat", 1))
+    if repeat > 1:
+        per_repeat = [
+            compute_aggregates([r for r in rows if r["repeat"] == idx],
+                               judge_enabled=bool(judge_provider))
+            for idx in range(repeat)
+        ]
+        aggregates = _mean_aggregates(per_repeat)
+        stability = _stability(rows, repeat)
+    else:
+        per_repeat = None
+        stability = None
+        aggregates = compute_aggregates(rows, judge_enabled=bool(judge_provider))
 
     print("\n=== Агрегаты ===")
     for k, v in aggregates.items():
         print(f"  {k}: {v}")
+
+    if per_repeat is not None:
+        print("\n=== Повторы ===")
+        for idx, agg in enumerate(per_repeat, start=1):
+            print(f"  repeat {idx}: correctness={agg['correctness_rate']} "
+                  f"refusal={agg['refusal_no_hallucination_rate']} "
+                  f"n_gen_errors={agg['n_gen_errors']}")
+        print("\n=== Стабильность (доля повторов с пройденной главной проверкой) ===")
+        for qid, share in stability.items():
+            print(f"  {qid}: {share}")
 
     failed = [r for r in rows if r["gen_error"]]
     if failed:
@@ -546,9 +622,21 @@ async def main_async(args) -> None:
             "aggregates": aggregates,
             "rows": rows,
         }
+        if per_repeat is not None:
+            payload["repeat"] = repeat
+            payload["repeats"] = per_repeat
+            payload["stability"] = stability
+            payload["deterministic_definitions"]["repeat"] = (
+                "--repeat N: N независимых генераций на вопрос; aggregates — среднее "
+                "по повторам; stability — доля повторов, где главная проверка "
+                "(correctness/refusal) прошла; сбои генерации считаются неуспехом"
+            )
         label = f"_{args.label}" if args.label else ""
         paths = save_results(payload, f"answer_eval{label}")
         print(f"\nСохранено: {paths}")
+
+    return {"aggregates": aggregates, "repeats": per_repeat,
+            "stability": stability, "rows": rows}
 
 
 def main() -> None:

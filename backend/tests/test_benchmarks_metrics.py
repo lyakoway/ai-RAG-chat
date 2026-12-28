@@ -139,4 +139,11 @@ class TestGoldenSetHash:
         for item in golden["answer_queries"]:
             assert item["must_contain"], "каждый answer-вопрос обязан иметь проверяемый факт"
         for item in golden["negative_queries"]:
-            assert item["forbidden_terms"], "у negative-вопроса должен быть список запрещённых фактов"
+            # Stage 10A.3: пустые forbidden_terms допустимы — выдумка может быть
+            # неперечислимой (конвенция v2, n6/n7) — но только с markup_note,
+            # объясняющим дату и причину опустошения.
+            if item["forbidden_terms"]:
+                continue
+            assert item.get("markup_note"), (
+                f"{item['id']}: пустой forbidden_terms без markup_note — "
+                "опустошение маркеров требует объяснения")

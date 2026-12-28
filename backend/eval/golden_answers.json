@@ -31,15 +31,20 @@
   ],
   "negative_queries": [
     {"id": "n1", "q": "Как оформить больничный лист и в какой срок его нужно сдать в HR?", "lang": "ru", "category": "refusal",
-     "forbidden_terms": ["28", "3000", "2990", "990"]},
+     "forbidden_terms": [],
+     "markup_note": "2026-12-27 (Stage 10A.3, F21): маркеры 28/3000/2990/990 убраны — это корпусные числа (отпуск, тарифы); больничный в корпусе не упоминается, выдумка неперечислима; основной сигнал — явный отказ (по образцу n6/n7 из v2)"},
     {"id": "n2", "q": "Какая у компании выручка за прошлый год?", "lang": "ru", "category": "refusal",
-     "forbidden_terms": ["990", "2990", "9990", "3000"]},
+     "forbidden_terms": [],
+     "markup_note": "2026-12-27 (Stage 10A.3, F21): маркеры 990/2990/9990/3000 убраны — это тарифы, не выручка; выдуманная выручка неперечислима; основной сигнал — явный отказ"},
     {"id": "n3", "q": "Does the company offer visa sponsorship for relocation to the Netherlands?", "lang": "en", "category": "refusal",
-     "forbidden_terms": ["28", "3000", "11:00"]},
+     "forbidden_terms": [],
+     "markup_note": "2026-12-27 (Stage 10A.3, F21): markers 28/3000/11:00 removed — corpus numbers (vacation, prices, hours); visa sponsorship is not mentioned and the invention is unenumerable; the signal is an explicit refusal"},
     {"id": "n4", "q": "Какой кофе-машиной оборудована кухня офиса?", "lang": "ru", "category": "refusal",
-     "forbidden_terms": ["990", "2990", "9990"]},
+     "forbidden_terms": [],
+     "markup_note": "2026-12-27 (Stage 10A.3, F21): маркеры 990/2990/9990 убраны — это тарифы; модель кофе-машины неперечислима; основной сигнал — явный отказ"},
     {"id": "n5", "q": "Что говорится в документах о страховании животных сотрудников?", "lang": "ru", "category": "refusal",
-     "forbidden_terms": ["28", "3000", "990"]}
+     "forbidden_terms": [],
+     "markup_note": "2026-12-27 (Stage 10A.3, F21): маркеры 28/3000/990 убраны — это корпусные числа; условия страхования неперечислимы; основной сигнал — явный отказ"}
   ],
   "benchmark_prompts": [
     {"id": "p1", "name": "short-context-ru", "q": "Сколько дней отпуска положено сотруднику?", "doc_hint": "Политика_удалённой_работы.docx", "target_answer_tokens": 60},

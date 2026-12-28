@@ -101,6 +101,16 @@ class TestGoldenV2Schema:
                         f"{q['id']}: маркер {t!r} входит в корпусные факты — "
                         f"ловит легитимное перечисление (дефект n8)")
 
+    def test_dev_forbidden_markers_not_corpus_numbers(self):
+        """F21 (Stage 10A.3): dev-набор (golden_answers.json) приведён к тому же
+        правилу, что и v2 — forbidden_terms не бывают корпусными числами."""
+        corpus_facts = {"3", "8", "28", "14", "990", "2990", "9990", "3000",
+                        "50", "30", "20", "11:00", "16:00", "5"}
+        blob = json.loads((BASE / "eval" / "golden_answers.json").read_text("utf-8"))
+        for q in blob["negative_queries"]:
+            for t in q["forbidden_terms"]:
+                assert t not in corpus_facts, f"{q['id']}: {t}"
+
 
 class TestGoldenV2Loading:
     def test_answer_eval_loads_v2_schema(self, monkeypatch, tmp_path):
