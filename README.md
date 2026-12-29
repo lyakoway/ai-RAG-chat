@@ -43,7 +43,7 @@ workspace-scoped SQL (documents, conversations) ← citations + answer eval ← 
   no-op) — [ADR-003](docs/adr/ADR-003-workspace-isolation.md).
 - Negative control on live GLM-5.3-flash: ws_a chat does not cite the ws_b
   fact; ws_b chat cites its own.
-- 345 tests; known rejected optimizations documented with evidence —
+- 355 tests; known rejected optimizations documented with evidence —
   [docs/report-mws-ai.md](docs/report-mws-ai.md) §8.
 
 ### 🔗 Live demo → **https://lyakoway-rag-chat.hf.space**
@@ -70,7 +70,7 @@ idle takes ~50 s to wake up.</sub>
 | Cost per question · GLM-5.3-flash        | ≈ $0.0002 measured (~5,000 questions per $1) |
 | Vector search via API · p50              | 18 ms                      |
 | Demo pack indexing · 6 files → 12 chunks | 0.7 s                      |
-| pytest tests + CI                        | 345 (112 app + 233 other)   |
+| pytest tests + CI                        | 355 (122 app + 233 other)   |
 
 ## What the project is for
 
@@ -145,7 +145,7 @@ lost, and a model default set by latency — not by a tutorial.
 | **Default model**  | GLM-5.3-flash · TTFT ~2.5–3.0 s                 | **Shipped:** GLM-4.5-flash sits at 25–50 s on the same pipeline, the pipeline itself adds <1% |
 | Held-out retrieval | Recall@1 87.2% · Recall@3 97.9%                 | Supporting number on the public pack. Mixed-language queries are still open                  |
 | Answer judge       | 5.0/5 on three axes, same model family          | Supporting only. A strict eval needs an independent judge or a human                         |
-| Reliability        | 345 pytest tests + CI                           | Critical paths (errors, empty docs, agent loops) are under automated tests                   |
+| Reliability        | 355 pytest tests + CI                           | Critical paths (errors, empty docs, agent loops) are under automated tests                   |
 
 Bold rows are keep / reject decisions. The absolute scores below them are
 supporting measurements, not headline claims.
@@ -169,7 +169,7 @@ supporting measurements, not headline claims.
    no prompts, answers, filenames or keys in logs).
 5. **Reproducible quality** — tests, CI, isolated eval environment and
    regression control: the eval index is rebuilt from scratch on every run.
-   345 pytest tests + GitHub Actions.
+   355 pytest tests + GitHub Actions.
 
 ## Architecture
 
@@ -224,7 +224,7 @@ supporting measurements, not headline claims.
 - **Failure handling** — provider timeout, tool-step errors and graceful
   recovery.
 - **Observability** — model, sources, latency, errors and user feedback.
-- **Testing** — 345 pytest tests (app + benchmark tools): RAG pipeline · hybrid
+- **Testing** — 355 pytest tests (app + benchmark tools): RAG pipeline · hybrid
   retrieval · document parsing · citations · API/SSE · error handling ·
   benchmark metrics and deterministic answer checks. CI on GitHub Actions.
 - **Reproducibility** — the evaluation index is rebuilt from scratch on every
@@ -429,6 +429,16 @@ on this held-out set. The reranker row was tested and **rejected**
 the early measurement 41.7% is not preserved as an artifact): the cross-encoder scores semantic relevance, and
 a RU/EN “twin” is just as semantically relevant.
 
+**Beyond the demo corpus (Stage 11).** With 500 irrelevant documents added
+(1621 chunks), pure BM25 holds Recall@1 at 91.5% and dense-only falls to
+27.7%; hybrid keeps **Recall@3 at 95.7%** after the fusion fix (was 61.7% —
+lexical-only hits used to be dropped from the fused ranking). At rank 1,
+though, dense noise still outranks lexical hits under RRF: hybrid Recall@1
+51.1% vs BM25's 91.5% at that scale — measured, documented as a known limit
+with a next-experiment hypothesis in
+[ADR-005](docs/adr/ADR-005-retrieval-at-scale.md). Demo-corpus behavior is
+unchanged bit-for-bit (0 regressions in the before/after comparison).
+
 Per-category breakdown (hybrid, default):
 
 | Category      | Questions | Recall@1 | Recall@3 |
@@ -555,7 +565,7 @@ dashboard variables on Render, shell variables for Docker):
 
 ## Tests
 
-The backend is covered with **345 pytest tests**: 112 app tests (parsers
+The backend is covered with **355 pytest tests**: 122 app tests (parsers
 (PDF/DOCX/XLSX), chunking, language detection (RU/EN/中文/日本語/한국어), RAG
 pipeline and hybrid retrieval, citations / source mapping, the agent tool loop
 (fake providers), API/SSE flows, input limits, model availability and error handling) + 233 benchmark-tool, launch-smoke,
