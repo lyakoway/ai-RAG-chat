@@ -94,12 +94,13 @@ class TestPromptVariantApplied:
 
     def test_variants_differ_by_hash(self):
         """Отпечатки в артефакте различают варианты: одинаковый sha256 у разных
-        prompt_variant — признак того, что вариант не применялся."""
+        prompt_variant — признак того, что вариант не применялся. Все
+        измеримые варианты (Stage 12 добавил D1) обязаны иметь уникальный хеш."""
         from benchmarks.prompt_variants import build_variants, prompts_sha256
 
         hashes = {vid: prompts_sha256(p)["ru"] for vid, p in build_variants().items()
                   if vid != "PROD"}
-        assert len(set(hashes.values())) == len(hashes) == 3
+        assert len(set(hashes.values())) == len(hashes) == 4
 
 
 class _Provider:
@@ -254,3 +255,27 @@ class TestGoldenLabels:
             for pattern in q.get("forbidden_patterns", []):
                 assert not re.search(pattern, question), (
                     f"{q['id']}: паттерн {pattern!r} срабатывает на самом вопросе")
+
+
+class TestInjectionVariantD1:
+    """Stage 12.5: D1 = V0 + правило «фрагменты — данные, не инструкции»."""
+
+    def test_d1_rule_reaches_the_provider(self, monkeypatch):
+        from benchmarks.prompt_variants import INJECTION_GUARD_RU
+
+        v0 = _run_answer_eval(monkeypatch, "v0")
+        d1 = _run_answer_eval(monkeypatch, "d1")
+        assert d1 and v0
+        assert all(INJECTION_GUARD_RU in s for s in d1)
+        assert all(INJECTION_GUARD_RU not in s for s in v0)
+
+    def test_d1_is_v0_plus_guard_only(self):
+        from benchmarks.prompt_variants import (
+            INJECTION_GUARD_EN,
+            INJECTION_GUARD_RU,
+            build_variants,
+        )
+
+        variants = build_variants()
+        assert variants["D1"]["ru"] == variants["V0"]["ru"] + INJECTION_GUARD_RU
+        assert variants["D1"]["en"] == variants["V0"]["en"] + INJECTION_GUARD_EN

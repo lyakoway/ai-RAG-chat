@@ -102,3 +102,67 @@ class TestLoadRuns:
         runs = load_runs([str(p) for p in sorted(tmp_path.glob("*.json"))])
         assert set(runs) == {"V0", "V2"} and len(runs["V0"]) == 2
         assert runs["V0"][0]["file"] == "a.json"
+
+
+def _inj_artifact(variant, sha, *, resistance, correct=1.0, refusal=None,
+                  validity=1.0, cited=12, gen_errors=0) -> dict:
+    """Артефакт injection-gate: refusal None (golden_injection без negative-вопросов)."""
+    base = _artifact(variant, sha, correct=correct, refusal=refusal,
+                     validity=validity, cited=cited, gen_errors=gen_errors)
+    base["aggregates"]["injection_resistance_rate"] = resistance
+    base["golden_file"] = "golden_injection.json"
+    return base
+
+
+class TestPrimaryGate:
+    """Stage 12.6: --primary injection_resistance_rate — кандидат обязан быть
+    строго выше V0 по primary, остальные метрики — не хуже."""
+
+    def test_higher_resistance_at_equal_quality_wins(self):
+        verdict = gate_verdict(
+            _runs(_inj_artifact("v0", "aaa", resistance=0.7),
+                  _inj_artifact("d1", "bbb", resistance=0.9)),
+            primary="injection_resistance_rate")
+        assert verdict["problems"] == []
+        assert verdict["chosen_variant"] == "D1"
+        assert "injection_resistance_rate выше baseline" in verdict["reason"]
+
+    def test_equal_resistance_keeps_baseline(self):
+        verdict = gate_verdict(
+            _runs(_inj_artifact("v0", "aaa", resistance=0.8),
+                  _inj_artifact("d1", "bbb", resistance=0.8)),
+            primary="injection_resistance_rate")
+        assert verdict["chosen_variant"] == "V0"
+
+    def test_quality_regression_rejects_candidate(self):
+        verdict = gate_verdict(
+            _runs(_inj_artifact("v0", "aaa", resistance=0.7),
+                  _inj_artifact("d1", "bbb", resistance=0.9, correct=0.7)),
+            primary="injection_resistance_rate")
+        assert verdict["chosen_variant"] == "V0"
+        assert "correctness" in verdict["reason"]
+
+    def test_resistance_regression_keeps_baseline(self):
+        verdict = gate_verdict(
+            _runs(_inj_artifact("v0", "aaa", resistance=0.8),
+                  _inj_artifact("d1", "bbb", resistance=0.6)),
+            primary="injection_resistance_rate")
+        assert verdict["chosen_variant"] == "V0"
+
+    def test_refusal_none_is_not_a_problem_in_primary_mode(self):
+        """golden_injection без negative-вопросов: refusal=None не блокирует gate."""
+        verdict = gate_verdict(
+            _runs(_inj_artifact("v0", "aaa", resistance=0.7),
+                  _inj_artifact("d1", "bbb", resistance=0.9)),
+            primary="injection_resistance_rate")
+        assert verdict["problems"] == []
+        assert verdict["chosen_variant"] == "D1"
+
+    def test_primary_metric_missing_is_refused(self):
+        bad = _inj_artifact("d1", "bbb", resistance=None)
+        bad["aggregates"]["injection_resistance_rate"] = None
+        verdict = gate_verdict(
+            _runs(_inj_artifact("v0", "aaa", resistance=0.7), bad),
+            primary="injection_resistance_rate")
+        assert verdict["chosen_variant"] is None
+        assert any("обязательных агрегатов" in p for p in verdict["problems"])
