@@ -1,14 +1,17 @@
 """Lexical BM25 search over the Chroma collection.
 
 Hybrid retrieval = BM25 (exact terms, numbers, product names) + vector search
-(semantic similarity), fused with Reciprocal Rank Fusion. The BM25 index is
-built lazily from all indexed chunks and rebuilt when the collection size
-changes — plenty for a demo-scale corpus, no extra storage.
+(semantic similarity), fused with Reciprocal Rank Fusion. The BM25 index is a
+snapshot of the whole collection, cached by (collection size, generation):
+add/delete bumps the generation via invalidate_bm25(), so replacing a chunk
+with the same collection size cannot leave a stale index. Candidate filtering
+reads metadata from the snapshot — no per-candidate Chroma lookups.
 """
 from __future__ import annotations
 
 import re
 from functools import lru_cache
+from typing import NamedTuple
 
 from app.config import get_settings
 
@@ -21,62 +24,77 @@ def tokenize(text: str) -> list[str]:
     return [t.lower() for t in _WORD_RE.findall(text)]
 
 
-def _collection_snapshot() -> tuple[int, list[str], list[dict]]:
+class _Snapshot(NamedTuple):
+    ids: list[str]
+    docs: list[str]
+    metas: list[dict]
+
+
+_generation = 0
+
+
+def invalidate_bm25() -> None:
+    """Сброс кэша BM25: вызывается из vectorstore после добавления/удаления чанков."""
+    global _generation
+    _generation += 1
+    _index_for_corpus.cache_clear()
+
+
+def _collection_snapshot() -> _Snapshot:
     from app.core.vectorstore import _collection
 
     data = _collection().get(include=["documents", "metadatas"])
-    count = len(data.get("documents") or [])
-    return count, data.get("documents") or [], data.get("metadatas") or []
+    return _Snapshot(
+        ids=data.get("ids") or [],
+        docs=data.get("documents") or [],
+        metas=data.get("metadatas") or [],
+    )
 
 
 @lru_cache
-def _index_for_count(count: int):
-    """BM25 index cached by collection size; a new/removed chunk rebuilds it."""
+def _index_for_corpus(count: int, generation: int):
+    """BM25-индекс кэшируется парой (размер коллекции, поколение).
+
+    Только count недостаточно: замена чанка (delete+add) размер не меняет.
+    """
     from rank_bm25 import BM25Okapi
 
-    _, docs, _ = _collection_snapshot()
-    if not docs:
-        return None, []
-    corpus = [tokenize(d) for d in docs]
-    return BM25Okapi(corpus), docs
+    snapshot = _collection_snapshot()
+    if not snapshot.docs:
+        return snapshot, None
+    corpus = [tokenize(d) for d in snapshot.docs]
+    return snapshot, BM25Okapi(corpus)
 
 
 def bm25_search(
     *, text: str, top_k: int, category: str | None = None, document_ids: list[str] | None = None
 ) -> dict[str, float]:
-    """Returns {chunk_id: bm25_score} for the top-k lexical matches."""
+    """Returns {chunk_id: bm25_score} for the top-k lexical matches.
+
+    Один get на поколение индекса; фильтр — по метаданным снапшота.
+    """
     from app.core.vectorstore import _collection
 
-    bm25, docs = _index_for_count(_collection_snapshot()[0])
+    snapshot, bm25 = _index_for_corpus(_collection().count(), _generation)
     if bm25 is None or not text.strip():
         return {}
 
     scores = bm25.get_scores(tokenize(text))
-    order = sorted(range(len(docs)), key=lambda i: scores[i], reverse=True)[: top_k * 3]
+    order = sorted(range(len(snapshot.docs)), key=lambda i: scores[i], reverse=True)
 
-    ids = _collection().get(include=[]).get("ids") or []
     out: dict[str, float] = {}
     for i in order:
         if scores[i] <= 0:
             continue
-        chunk_id = ids[i]
-        if not _passes_filter(chunk_id, category, document_ids):
+        meta = snapshot.metas[i]
+        if category and category != "All" and meta.get("category") != category:
             continue
-        out[chunk_id] = float(scores[i])
+        if document_ids and meta.get("document_id") not in document_ids:
+            continue
+        out[snapshot.ids[i]] = float(scores[i])
         if len(out) >= top_k:
             break
     return out
-
-
-def _passes_filter(chunk_id: str, category: str | None, document_ids: list[str] | None) -> bool:
-    from app.core.vectorstore import _collection
-
-    meta = (_collection().get(ids=[chunk_id], include=["metadatas"]).get("metadatas") or [{}])[0]
-    if category and category != "All" and meta.get("category") != category:
-        return False
-    if document_ids and meta.get("document_id") not in document_ids:
-        return False
-    return True
 
 
 def rrf_fuse(rankings: list[dict[str, float]], k: int = 60) -> dict[str, float]:

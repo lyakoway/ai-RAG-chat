@@ -67,6 +67,10 @@ def add_document_chunks(
         for c in chunks
     ]
     _collection().add(ids=ids, documents=texts, embeddings=vectors, metadatas=metadatas)
+    # Кэш BM25 по одному размеру коллекции протухает при замене чанка (Stage 11.5).
+    from app.core import bm25 as bm25_module
+
+    bm25_module.invalidate_bm25()
 
 
 def delete_document(document_id: str, workspace_id: str) -> None:
@@ -80,6 +84,9 @@ def delete_document(document_id: str, workspace_id: str) -> None:
             {"workspace_id": workspace_id},
         ]
     })
+    from app.core import bm25 as bm25_module
+
+    bm25_module.invalidate_bm25()
 
 
 def query(
@@ -157,6 +164,7 @@ def query(
         hits = _fuse_with_bm25(
             text=text, vector_hits=hits, n_candidates=n_candidates,
             category=category, document_ids=document_ids,
+            workspace_id=workspace_id,
         )
 
     if use_rerank:
@@ -216,6 +224,7 @@ def _fuse_with_bm25(
     n_candidates: int,
     category: str | None,
     document_ids: list[str] | None,
+    workspace_id: str,
 ) -> list[dict]:
     from app.core.bm25 import bm25_search, rrf_fuse
 
@@ -224,10 +233,34 @@ def _fuse_with_bm25(
         text=text, top_k=n_candidates, category=category, document_ids=document_ids
     )
     fused = rrf_fuse([vec_ranking, lex_ranking])
+
     by_id = {h["id"]: h for h in vector_hits}
+    # BM25-only хиты вне векторного пула подтягиваются одним Chroma-get с
+    # обязательным where по workspace (изоляция: раньше гибрид держался на том,
+    # что такие хиты просто отбрасывались — F16, Stage 11.4).
+    missing = [chunk_id for chunk_id in fused if chunk_id not in by_id]
+    if missing:
+        res = _collection().get(
+            ids=missing,
+            where={"workspace_id": workspace_id},
+            include=["documents", "metadatas"],
+        )
+        for chunk_id, doc, meta in zip(res.get("ids") or [], res.get("documents") or [],
+                                       res.get("metadatas") or []):
+            by_id[chunk_id] = {
+                "id": chunk_id,
+                "text": doc,
+                "document_id": meta.get("document_id"),
+                "filename": meta.get("filename"),
+                "category": meta.get("category"),
+                "page": meta.get("page"),
+                "label": meta.get("label") or None,
+                "chunk_index": meta.get("chunk_index"),
+                # Векторной оценки у lex-хита нет; score=None вместо выдумки.
+                "score": None,
+            }
+
     ordered = [by_id[i] for i in sorted(fused, key=fused.get, reverse=True) if i in by_id]
-    # BM25-only matches outside the vector pool are dropped: with the current
-    # snapshot flow they would need a second Chroma lookup for marginal gain.
     return ordered[:n_candidates]
 
 

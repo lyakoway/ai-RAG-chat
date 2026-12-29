@@ -1,0 +1,142 @@
+id,category,query,target_doc,rank,top1_doc,latency_ms,error,strategy
+1,fact,Сколько дней в неделю можно работать удалённо?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,78.62,,dense
+2,fact,Кто согласовывает полностью удалённый формат работы?,Политика_удалённой_работы.docx,,distractor_0014.docx,17.9,,dense
+3,fact,Сколько стоит тариф Старт?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,15.35,,dense
+4,fact,Какой самый дорогой тариф и что в него входит?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,17.41,,dense
+5,fact,Какая поддержка предусмотрена для корпоративного тарифа?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,18.43,,dense
+6,fact,Какие форматы файлов поддерживает импорт данных?,Руководство_пользователя.pdf,2,User_Guide.pdf,17.26,,dense
+7,fact,Где в интерфейсе запускается импорт данных?,Руководство_пользователя.pdf,2,User_Guide.pdf,16.36,,dense
+8,fact,Как включить двухфакторную аутентификацию?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,22.62,,dense
+9,fact,Кому доступен экспорт данных?,Руководство_пользователя.pdf,2,User_Guide.pdf,12.8,,dense
+10,fact,How many days per week can employees work remotely?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,20.45,,dense
+11,fact,Who approves a fully remote arrangement?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,20.59,,dense
+12,fact,How much does the Business plan cost per month?,Pricing_and_Discounts.xlsx,2,Тарифы_и_скидки.xlsx,15.66,,dense
+13,fact,Which plan includes no user limit?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,14.92,,dense
+14,fact,What file formats does data import support?,User_Guide.pdf,1,User_Guide.pdf,24.67,,dense
+15,fact,Where are import errors shown?,User_Guide.pdf,1,User_Guide.pdf,31.51,,dense
+16,numeric,В какие часы сотрудник должен быть на связи онлайн?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,20.29,,dense
+17,numeric,Сколько часов длится рабочий день?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,15.09,,dense
+18,numeric,Какая компенсация за интернет положена удалённым сотрудникам?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,18.88,,dense
+19,numeric,До какого числа подаётся заявка на компенсацию интернета?,Политика_удалённой_работы.docx,2,Руководство_пользователя.pdf,20.99,,dense
+20,numeric,Сколько календарных дней длится ежегодный оплачиваемый отпуск?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,21.75,,dense
+21,numeric,За сколько дней до отпуска нужно подать заявление?,Политика_удалённой_работы.docx,2,Тарифы_и_скидки.xlsx,18.41,,dense
+22,numeric,Сколько пользователей включено в тариф Бизнес?,Тарифы_и_скидки.xlsx,2,Pricing_and_Discounts.xlsx,19.87,,dense
+23,numeric,Какая скидка даётся при оплате за год?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,18.81,,dense
+24,numeric,Какой максимальный размер файла для импорта?,Руководство_пользователя.pdf,2,User_Guide.pdf,16.13,,dense
+25,numeric,Через сколько минут простоя завершается сессия?,Руководство_пользователя.pdf,5,User_Guide.pdf,12.84,,dense
+26,numeric,What are the mandatory online availability hours?,Remote_Work_Policy.docx,2,Политика_удалённой_работы.docx,16.67,,dense
+27,numeric,How much does the company reimburse for internet?,Remote_Work_Policy.docx,,Политика_удалённой_работы.docx,17.85,,dense
+28,numeric,What is the annual paid leave entitlement?,Remote_Work_Policy.docx,4,Тарифы_и_скидки.xlsx,14.54,,dense
+29,numeric,How many users are included in the Start plan?,Pricing_and_Discounts.xlsx,2,User_Guide.pdf,10.75,,dense
+30,numeric,After how many minutes of inactivity does the session end?,User_Guide.pdf,1,User_Guide.pdf,19.2,,dense
+31,paraphrase,"Могу ли я работать из дома всю неделю, если договорюсь с руководителем?",Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,28.95,,dense
+32,paraphrase,Что компания предоставляет для работы из дома?,Политика_удалённой_работы.docx,2,Тарифы_и_скидки.xlsx,16.59,,dense
+33,paraphrase,Какие требования к паролю при регистрации?,Руководство_пользователя.pdf,2,User_Guide.pdf,13.09,,dense
+34,paraphrase,Планирую оплатить сразу за год — есть ли выгода?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,21.1,,dense
+35,paraphrase,Мы некоммерческая организация — есть ли для нас скидка?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,24.93,,dense
+36,paraphrase,"Do I need to stay online during working hours, and when exactly?",Remote_Work_Policy.docx,2,Политика_удалённой_работы.docx,14.8,,dense
+37,paraphrase,How far in advance should I request my vacation?,Remote_Work_Policy.docx,3,Тарифы_и_скидки.xlsx,20.22,,dense
+38,paraphrase,We are a non-profit organisation — do we get better pricing?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,20.08,,dense
+39,paraphrase,Is there a limit on how big my upload can be?,User_Guide.pdf,,distractor_0014.docx,29.17,,dense
+40,cross-lingual,Какая цена у тарифа Business?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,21.31,,dense
+41,cross-lingual,Сколько стоит Enterprise и что в него входит?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,18.01,,dense
+42,cross-lingual,Как настроить two-factor authentication?,Руководство_пользователя.pdf,2,User_Guide.pdf,17.69,,dense
+43,cross-lingual,Что политика говорит про reimbursement интернета?,Политика_удалённой_работы.docx,2,Руководство_пользователя.pdf,21.22,,dense
+44,cross-lingual,"According to the Russian pricing sheet, what does Старт cost?",Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,21.2,,dense
+45,cross-lingual,How many vacation days does Политика удалённой работы grant?,Политика_удалённой_работы.docx,4,Тарифы_и_скидки.xlsx,16.55,,dense
+46,cross-lingual,Какие требования к паролю в User Guide?,User_Guide.pdf,1,User_Guide.pdf,24.4,,dense
+47,cross-lingual,Что Remote Work Policy говорит про рабочие часы?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,17.25,,dense
+1,fact,Сколько дней в неделю можно работать удалённо?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,13.41,,bm25
+2,fact,Кто согласовывает полностью удалённый формат работы?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,13.88,,bm25
+3,fact,Сколько стоит тариф Старт?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,9.78,,bm25
+4,fact,Какой самый дорогой тариф и что в него входит?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,13.23,,bm25
+5,fact,Какая поддержка предусмотрена для корпоративного тарифа?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,9.38,,bm25
+6,fact,Какие форматы файлов поддерживает импорт данных?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,10.88,,bm25
+7,fact,Где в интерфейсе запускается импорт данных?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,12.77,,bm25
+8,fact,Как включить двухфакторную аутентификацию?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,9.25,,bm25
+9,fact,Кому доступен экспорт данных?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,14.49,,bm25
+10,fact,How many days per week can employees work remotely?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,13.3,,bm25
+11,fact,Who approves a fully remote arrangement?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,15.19,,bm25
+12,fact,How much does the Business plan cost per month?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,18.58,,bm25
+13,fact,Which plan includes no user limit?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,47.01,,bm25
+14,fact,What file formats does data import support?,User_Guide.pdf,1,User_Guide.pdf,32.3,,bm25
+15,fact,Where are import errors shown?,User_Guide.pdf,1,User_Guide.pdf,17.19,,bm25
+16,numeric,В какие часы сотрудник должен быть на связи онлайн?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,18.85,,bm25
+17,numeric,Сколько часов длится рабочий день?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,11.95,,bm25
+18,numeric,Какая компенсация за интернет положена удалённым сотрудникам?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,14.79,,bm25
+19,numeric,До какого числа подаётся заявка на компенсацию интернета?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,20.27,,bm25
+20,numeric,Сколько календарных дней длится ежегодный оплачиваемый отпуск?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,12.31,,bm25
+21,numeric,За сколько дней до отпуска нужно подать заявление?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,27.0,,bm25
+22,numeric,Сколько пользователей включено в тариф Бизнес?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,15.27,,bm25
+23,numeric,Какая скидка даётся при оплате за год?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,18.45,,bm25
+24,numeric,Какой максимальный размер файла для импорта?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,11.47,,bm25
+25,numeric,Через сколько минут простоя завершается сессия?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,13.73,,bm25
+26,numeric,What are the mandatory online availability hours?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,17.06,,bm25
+27,numeric,How much does the company reimburse for internet?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,17.34,,bm25
+28,numeric,What is the annual paid leave entitlement?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,18.97,,bm25
+29,numeric,How many users are included in the Start plan?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,17.51,,bm25
+30,numeric,After how many minutes of inactivity does the session end?,User_Guide.pdf,1,User_Guide.pdf,16.98,,bm25
+31,paraphrase,"Могу ли я работать из дома всю неделю, если договорюсь с руководителем?",Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,11.9,,bm25
+32,paraphrase,Что компания предоставляет для работы из дома?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,16.82,,bm25
+33,paraphrase,Какие требования к паролю при регистрации?,Руководство_пользователя.pdf,,distractor_0012.docx,21.64,,bm25
+34,paraphrase,Планирую оплатить сразу за год — есть ли выгода?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,18.68,,bm25
+35,paraphrase,Мы некоммерческая организация — есть ли для нас скидка?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,13.33,,bm25
+36,paraphrase,"Do I need to stay online during working hours, and when exactly?",Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,18.91,,bm25
+37,paraphrase,How far in advance should I request my vacation?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,13.94,,bm25
+38,paraphrase,We are a non-profit organisation — do we get better pricing?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,15.93,,bm25
+39,paraphrase,Is there a limit on how big my upload can be?,User_Guide.pdf,1,User_Guide.pdf,15.57,,bm25
+40,cross-lingual,Какая цена у тарифа Business?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,11.75,,bm25
+41,cross-lingual,Сколько стоит Enterprise и что в него входит?,Тарифы_и_скидки.xlsx,,Pricing_and_Discounts.xlsx,16.88,,bm25
+42,cross-lingual,Как настроить two-factor authentication?,Руководство_пользователя.pdf,,User_Guide.pdf,17.08,,bm25
+43,cross-lingual,Что политика говорит про reimbursement интернета?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,16.4,,bm25
+44,cross-lingual,"According to the Russian pricing sheet, what does Старт cost?",Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,15.79,,bm25
+45,cross-lingual,How many vacation days does Политика удалённой работы grant?,Политика_удалённой_работы.docx,2,Remote_Work_Policy.docx,15.84,,bm25
+46,cross-lingual,Какие требования к паролю в User Guide?,User_Guide.pdf,1,User_Guide.pdf,15.52,,bm25
+47,cross-lingual,Что Remote Work Policy говорит про рабочие часы?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,14.42,,bm25
+1,fact,Сколько дней в неделю можно работать удалённо?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,52.76,,hybrid
+2,fact,Кто согласовывает полностью удалённый формат работы?,Политика_удалённой_работы.docx,,distractor_0004.docx,71.19,,hybrid
+3,fact,Сколько стоит тариф Старт?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,34.82,,hybrid
+4,fact,Какой самый дорогой тариф и что в него входит?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,53.75,,hybrid
+5,fact,Какая поддержка предусмотрена для корпоративного тарифа?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,34.07,,hybrid
+6,fact,Какие форматы файлов поддерживает импорт данных?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,30.77,,hybrid
+7,fact,Где в интерфейсе запускается импорт данных?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,37.54,,hybrid
+8,fact,Как включить двухфакторную аутентификацию?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,32.76,,hybrid
+9,fact,Кому доступен экспорт данных?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,25.43,,hybrid
+10,fact,How many days per week can employees work remotely?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,64.01,,hybrid
+11,fact,Who approves a fully remote arrangement?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,66.26,,hybrid
+12,fact,How much does the Business plan cost per month?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,49.29,,hybrid
+13,fact,Which plan includes no user limit?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,50.18,,hybrid
+14,fact,What file formats does data import support?,User_Guide.pdf,1,User_Guide.pdf,35.31,,hybrid
+15,fact,Where are import errors shown?,User_Guide.pdf,1,User_Guide.pdf,48.72,,hybrid
+16,numeric,В какие часы сотрудник должен быть на связи онлайн?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,40.59,,hybrid
+17,numeric,Сколько часов длится рабочий день?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,37.51,,hybrid
+18,numeric,Какая компенсация за интернет положена удалённым сотрудникам?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,46.94,,hybrid
+19,numeric,До какого числа подаётся заявка на компенсацию интернета?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,34.98,,hybrid
+20,numeric,Сколько календарных дней длится ежегодный оплачиваемый отпуск?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,46.29,,hybrid
+21,numeric,За сколько дней до отпуска нужно подать заявление?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,46.2,,hybrid
+22,numeric,Сколько пользователей включено в тариф Бизнес?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,29.33,,hybrid
+23,numeric,Какая скидка даётся при оплате за год?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,50.63,,hybrid
+24,numeric,Какой максимальный размер файла для импорта?,Руководство_пользователя.pdf,1,Руководство_пользователя.pdf,31.02,,hybrid
+25,numeric,Через сколько минут простоя завершается сессия?,Руководство_пользователя.pdf,2,Политика_удалённой_работы.docx,44.13,,hybrid
+26,numeric,What are the mandatory online availability hours?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,67.04,,hybrid
+27,numeric,How much does the company reimburse for internet?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,51.08,,hybrid
+28,numeric,What is the annual paid leave entitlement?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,52.67,,hybrid
+29,numeric,How many users are included in the Start plan?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,61.02,,hybrid
+30,numeric,After how many minutes of inactivity does the session end?,User_Guide.pdf,1,User_Guide.pdf,77.65,,hybrid
+31,paraphrase,"Могу ли я работать из дома всю неделю, если договорюсь с руководителем?",Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,59.3,,hybrid
+32,paraphrase,Что компания предоставляет для работы из дома?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,82.09,,hybrid
+33,paraphrase,Какие требования к паролю при регистрации?,Руководство_пользователя.pdf,,distractor_0012.docx,75.22,,hybrid
+34,paraphrase,Планирую оплатить сразу за год — есть ли выгода?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,88.34,,hybrid
+35,paraphrase,Мы некоммерческая организация — есть ли для нас скидка?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,38.42,,hybrid
+36,paraphrase,"Do I need to stay online during working hours, and when exactly?",Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,95.87,,hybrid
+37,paraphrase,How far in advance should I request my vacation?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,61.36,,hybrid
+38,paraphrase,We are a non-profit organisation — do we get better pricing?,Pricing_and_Discounts.xlsx,1,Pricing_and_Discounts.xlsx,69.91,,hybrid
+39,paraphrase,Is there a limit on how big my upload can be?,User_Guide.pdf,1,User_Guide.pdf,56.77,,hybrid
+40,cross-lingual,Какая цена у тарифа Business?,Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,31.64,,hybrid
+41,cross-lingual,Сколько стоит Enterprise и что в него входит?,Тарифы_и_скидки.xlsx,,Pricing_and_Discounts.xlsx,51.31,,hybrid
+42,cross-lingual,Как настроить two-factor authentication?,Руководство_пользователя.pdf,2,User_Guide.pdf,44.94,,hybrid
+43,cross-lingual,Что политика говорит про reimbursement интернета?,Политика_удалённой_работы.docx,1,Политика_удалённой_работы.docx,67.26,,hybrid
+44,cross-lingual,"According to the Russian pricing sheet, what does Старт cost?",Тарифы_и_скидки.xlsx,1,Тарифы_и_скидки.xlsx,76.82,,hybrid
+45,cross-lingual,How many vacation days does Политика удалённой работы grant?,Политика_удалённой_работы.docx,2,Remote_Work_Policy.docx,115.93,,hybrid
+46,cross-lingual,Какие требования к паролю в User Guide?,User_Guide.pdf,1,User_Guide.pdf,50.27,,hybrid
+47,cross-lingual,Что Remote Work Policy говорит про рабочие часы?,Remote_Work_Policy.docx,1,Remote_Work_Policy.docx,61.02,,hybrid

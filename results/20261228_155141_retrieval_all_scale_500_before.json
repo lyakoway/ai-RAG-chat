@@ -1,0 +1,2727 @@
+{
+  "benchmark": "retrieval_eval",
+  "date_utc": "2026-12-28T12:51:41+00:00",
+  "git_commit": "b600d10",
+  "command": "benchmarks/retrieval_eval.py --strategy all --repeats 3 --distractors 500 --label scale_500_before",
+  "golden_set": "golden-retrieval-v1",
+  "golden_set_version": "backend/scripts/evaluate.py, коммит af22c4b; метрики этой выборки опубликованы в README (hybrid Recall@1 87.2%)",
+  "corpus": "backend/samples (6 files) + 500 distractors",
+  "embedding_model": "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
+  "chunking": {
+    "chunk_size": 800,
+    "chunk_overlap": 120,
+    "tokenizer": "cl100k_base"
+  },
+  "top_k": 5,
+  "repeats": 3,
+  "warmup_queries": 1,
+  "hardware": "Apple M1 Pro, 16 GB (если не указано иное в docs/benchmark.md)",
+  "results": [
+    {
+      "strategy": "dense",
+      "n_queries": 47,
+      "n_errors": 0,
+      "metrics": {
+        "recall@1": 0.3404,
+        "recall@3": 0.5106,
+        "recall@5": 0.5106,
+        "mrr@5": 0.4255,
+        "ndcg@5": 0.4478
+      },
+      "latency": {
+        "n": 141,
+        "mean_ms": 40.1,
+        "stdev_ms": 26.15,
+        "min_ms": 12.08,
+        "p50_ms": 32.84,
+        "p95_ms": 74.36,
+        "p99_ms": 145.86,
+        "max_ms": 228.59
+      }
+    },
+    {
+      "strategy": "bm25",
+      "n_queries": 47,
+      "n_errors": 0,
+      "metrics": {
+        "recall@1": 0.9149,
+        "recall@3": 0.9362,
+        "recall@5": 0.9362,
+        "mrr@5": 0.9255,
+        "ndcg@5": 0.9283
+      },
+      "latency": {
+        "n": 141,
+        "mean_ms": 7.98,
+        "stdev_ms": 1.98,
+        "min_ms": 3.83,
+        "p50_ms": 7.88,
+        "p95_ms": 11.16,
+        "p99_ms": 13.84,
+        "max_ms": 16.36
+      }
+    },
+    {
+      "strategy": "hybrid",
+      "n_queries": 47,
+      "n_errors": 0,
+      "metrics": {
+        "recall@1": 0.5319,
+        "recall@3": 0.617,
+        "recall@5": 0.617,
+        "mrr@5": 0.5709,
+        "ndcg@5": 0.5828
+      },
+      "latency": {
+        "n": 141,
+        "mean_ms": 89.8,
+        "stdev_ms": 30.37,
+        "min_ms": 52.93,
+        "p50_ms": 80.96,
+        "p95_ms": 145.81,
+        "p99_ms": 196.36,
+        "max_ms": 267.94
+      }
+    }
+  ],
+  "per_category": {
+    "dense": {
+      "cross-lingual": {
+        "n": 8,
+        "recall@1": 0.5,
+        "recall@3": 0.75,
+        "mrr@5": 0.625,
+        "ndcg@5": 0.6577
+      },
+      "fact": {
+        "n": 15,
+        "recall@1": 0.4,
+        "recall@3": 0.5333,
+        "mrr@5": 0.4667,
+        "ndcg@5": 0.4841
+      },
+      "numeric": {
+        "n": 15,
+        "recall@1": 0.2,
+        "recall@3": 0.4,
+        "mrr@5": 0.3,
+        "ndcg@5": 0.3262
+      },
+      "paraphrase": {
+        "n": 9,
+        "recall@1": 0.3333,
+        "recall@3": 0.4444,
+        "mrr@5": 0.3889,
+        "ndcg@5": 0.4034
+      }
+    },
+    "bm25": {
+      "cross-lingual": {
+        "n": 8,
+        "recall@1": 0.625,
+        "recall@3": 0.75,
+        "mrr@5": 0.6875,
+        "ndcg@5": 0.7039
+      },
+      "fact": {
+        "n": 15,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      },
+      "numeric": {
+        "n": 15,
+        "recall@1": 1.0,
+        "recall@3": 1.0,
+        "mrr@5": 1.0,
+        "ndcg@5": 1.0
+      },
+      "paraphrase": {
+        "n": 9,
+        "recall@1": 0.8889,
+        "recall@3": 0.8889,
+        "mrr@5": 0.8889,
+        "ndcg@5": 0.8889
+      }
+    },
+    "hybrid": {
+      "cross-lingual": {
+        "n": 8,
+        "recall@1": 0.5,
+        "recall@3": 0.875,
+        "mrr@5": 0.6875,
+        "ndcg@5": 0.7366
+      },
+      "fact": {
+        "n": 15,
+        "recall@1": 0.5333,
+        "recall@3": 0.5333,
+        "mrr@5": 0.5333,
+        "ndcg@5": 0.5333
+      },
+      "numeric": {
+        "n": 15,
+        "recall@1": 0.6,
+        "recall@3": 0.6,
+        "mrr@5": 0.6,
+        "ndcg@5": 0.6
+      },
+      "paraphrase": {
+        "n": 9,
+        "recall@1": 0.4444,
+        "recall@3": 0.5556,
+        "mrr@5": 0.4815,
+        "ndcg@5": 0.5
+      }
+    }
+  },
+  "rows": [
+    {
+      "id": 1,
+      "category": "fact",
+      "query": "Сколько дней в неделю можно работать удалённо?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "distractor_0354.docx",
+        "distractor_0382.docx",
+        "distractor_0192.docx",
+        "distractor_0104.docx"
+      ],
+      "latency_ms": 21.95,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 2,
+      "category": "fact",
+      "query": "Кто согласовывает полностью удалённый формат работы?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "distractor_0220.docx",
+      "retrieved_docs": [
+        "distractor_0220.docx",
+        "distractor_0096.docx",
+        "distractor_0310.docx",
+        "distractor_0320.docx",
+        "distractor_0078.docx"
+      ],
+      "latency_ms": 25.83,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 3,
+      "category": "fact",
+      "query": "Сколько стоит тариф Старт?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0438.docx",
+        "distractor_0368.docx"
+      ],
+      "latency_ms": 25.09,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 4,
+      "category": "fact",
+      "query": "Какой самый дорогой тариф и что в него входит?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": null,
+      "top1_doc": "distractor_0162.docx",
+      "retrieved_docs": [
+        "distractor_0162.docx",
+        "distractor_0186.docx",
+        "distractor_0452.docx",
+        "distractor_0198.docx",
+        "distractor_0354.docx"
+      ],
+      "latency_ms": 39.06,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 5,
+      "category": "fact",
+      "query": "Какая поддержка предусмотрена для корпоративного тарифа?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Pricing_and_Discounts.xlsx",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 30.57,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 6,
+      "category": "fact",
+      "query": "Какие форматы файлов поддерживает импорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0078.docx",
+      "retrieved_docs": [
+        "distractor_0078.docx",
+        "distractor_0012.docx",
+        "distractor_0096.docx",
+        "distractor_0014.docx",
+        "distractor_0420.docx"
+      ],
+      "latency_ms": 18.76,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 7,
+      "category": "fact",
+      "query": "Где в интерфейсе запускается импорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 2,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "distractor_0078.docx",
+        "distractor_0014.docx"
+      ],
+      "latency_ms": 44.32,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 8,
+      "category": "fact",
+      "query": "Как включить двухфакторную аутентификацию?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "distractor_0106.docx",
+        "distractor_0018.docx"
+      ],
+      "latency_ms": 41.52,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 9,
+      "category": "fact",
+      "query": "Кому доступен экспорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 2,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "distractor_0012.docx",
+        "distractor_0014.docx",
+        "distractor_0078.docx"
+      ],
+      "latency_ms": 40.75,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 10,
+      "category": "fact",
+      "query": "How many days per week can employees work remotely?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Политика_удалённой_работы.docx",
+        "distractor_0104.docx",
+        "distractor_0382.docx",
+        "distractor_0192.docx"
+      ],
+      "latency_ms": 35.08,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 11,
+      "category": "fact",
+      "query": "Who approves a fully remote arrangement?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0255.docx",
+      "retrieved_docs": [
+        "distractor_0255.docx",
+        "distractor_0291.docx",
+        "distractor_0375.docx",
+        "distractor_0063.docx",
+        "distractor_0032.docx"
+      ],
+      "latency_ms": 29.39,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 12,
+      "category": "fact",
+      "query": "How much does the Business plan cost per month?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": null,
+      "top1_doc": "distractor_0104.docx",
+      "retrieved_docs": [
+        "distractor_0104.docx",
+        "distractor_0394.docx",
+        "distractor_0316.docx",
+        "distractor_0192.docx",
+        "distractor_0426.docx"
+      ],
+      "latency_ms": 21.45,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 13,
+      "category": "fact",
+      "query": "Which plan includes no user limit?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "User_Guide.pdf",
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Руководство_пользователя.pdf"
+      ],
+      "latency_ms": 27.52,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 14,
+      "category": "fact",
+      "query": "What file formats does data import support?",
+      "target_doc": "User_Guide.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0078.docx",
+      "retrieved_docs": [
+        "distractor_0078.docx",
+        "distractor_0096.docx",
+        "distractor_0012.docx",
+        "distractor_0420.docx",
+        "distractor_0014.docx"
+      ],
+      "latency_ms": 20.96,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 15,
+      "category": "fact",
+      "query": "Where are import errors shown?",
+      "target_doc": "User_Guide.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0338.docx",
+      "retrieved_docs": [
+        "distractor_0338.docx",
+        "distractor_0474.docx",
+        "distractor_0244.docx",
+        "distractor_0074.docx",
+        "distractor_0194.docx"
+      ],
+      "latency_ms": 22.41,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 16,
+      "category": "numeric",
+      "query": "В какие часы сотрудник должен быть на связи онлайн?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "distractor_0362.docx",
+        "distractor_0316.docx",
+        "distractor_0220.docx"
+      ],
+      "latency_ms": 43.89,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 17,
+      "category": "numeric",
+      "query": "Сколько часов длится рабочий день?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "distractor_0354.docx",
+      "retrieved_docs": [
+        "distractor_0354.docx",
+        "distractor_0382.docx",
+        "distractor_0104.docx",
+        "distractor_0192.docx",
+        "distractor_0166.docx"
+      ],
+      "latency_ms": 25.1,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 18,
+      "category": "numeric",
+      "query": "Какая компенсация за интернет положена удалённым сотрудникам?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 51.48,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 19,
+      "category": "numeric",
+      "query": "До какого числа подаётся заявка на компенсацию интернета?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 2,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 34.61,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 20,
+      "category": "numeric",
+      "query": "Сколько календарных дней длится ежегодный оплачиваемый отпуск?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "distractor_0236.docx",
+      "retrieved_docs": [
+        "distractor_0236.docx",
+        "distractor_0086.docx",
+        "distractor_0362.docx",
+        "distractor_0470.docx",
+        "distractor_0212.docx"
+      ],
+      "latency_ms": 57.67,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 21,
+      "category": "numeric",
+      "query": "За сколько дней до отпуска нужно подать заявление?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "distractor_0236.docx",
+      "retrieved_docs": [
+        "distractor_0236.docx",
+        "distractor_0138.docx",
+        "distractor_0362.docx",
+        "distractor_0344.docx",
+        "distractor_0368.docx"
+      ],
+      "latency_ms": 17.88,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 22,
+      "category": "numeric",
+      "query": "Сколько пользователей включено в тариф Бизнес?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 2,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "User_Guide.pdf"
+      ],
+      "latency_ms": 53.9,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 23,
+      "category": "numeric",
+      "query": "Какая скидка даётся при оплате за год?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0196.docx",
+        "distractor_0078.docx",
+        "Политика_удалённой_работы.docx"
+      ],
+      "latency_ms": 60.62,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 24,
+      "category": "numeric",
+      "query": "Какой максимальный размер файла для импорта?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0374.docx",
+      "retrieved_docs": [
+        "distractor_0374.docx",
+        "distractor_0240.docx",
+        "distractor_0138.docx",
+        "distractor_0096.docx",
+        "distractor_0078.docx"
+      ],
+      "latency_ms": 26.48,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 25,
+      "category": "numeric",
+      "query": "Через сколько минут простоя завершается сессия?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0382.docx",
+      "retrieved_docs": [
+        "distractor_0382.docx",
+        "distractor_0320.docx",
+        "distractor_0192.docx",
+        "distractor_0362.docx",
+        "distractor_0232.docx"
+      ],
+      "latency_ms": 228.59,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 26,
+      "category": "numeric",
+      "query": "What are the mandatory online availability hours?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0362.docx",
+      "retrieved_docs": [
+        "distractor_0362.docx",
+        "distractor_0354.docx",
+        "distractor_0420.docx",
+        "distractor_0236.docx",
+        "distractor_0316.docx"
+      ],
+      "latency_ms": 29.42,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 27,
+      "category": "numeric",
+      "query": "How much does the company reimburse for internet?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "User_Guide.pdf"
+      ],
+      "latency_ms": 42.23,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 28,
+      "category": "numeric",
+      "query": "What is the annual paid leave entitlement?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0426.docx",
+      "retrieved_docs": [
+        "distractor_0426.docx",
+        "distractor_0474.docx",
+        "distractor_0056.docx",
+        "distractor_0458.docx",
+        "distractor_0134.docx"
+      ],
+      "latency_ms": 33.14,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 29,
+      "category": "numeric",
+      "query": "How many users are included in the Start plan?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 2,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Pricing_and_Discounts.xlsx",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 12.68,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 30,
+      "category": "numeric",
+      "query": "After how many minutes of inactivity does the session end?",
+      "target_doc": "User_Guide.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0278.docx",
+      "retrieved_docs": [
+        "distractor_0278.docx",
+        "distractor_0366.docx",
+        "distractor_0382.docx",
+        "distractor_0236.docx",
+        "distractor_0104.docx"
+      ],
+      "latency_ms": 52.01,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 31,
+      "category": "paraphrase",
+      "query": "Могу ли я работать из дома всю неделю, если договорюсь с руководителем?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "distractor_0032.docx",
+      "retrieved_docs": [
+        "distractor_0032.docx",
+        "distractor_0158.docx",
+        "distractor_0166.docx",
+        "distractor_0140.docx",
+        "distractor_0362.docx"
+      ],
+      "latency_ms": 44.26,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 32,
+      "category": "paraphrase",
+      "query": "Что компания предоставляет для работы из дома?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0220.docx",
+        "distractor_0362.docx",
+        "distractor_0014.docx"
+      ],
+      "latency_ms": 18.77,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 33,
+      "category": "paraphrase",
+      "query": "Какие требования к паролю при регистрации?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 2,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 18.4,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 34,
+      "category": "paraphrase",
+      "query": "Планирую оплатить сразу за год — есть ли выгода?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0032.docx",
+        "distractor_0162.docx",
+        "distractor_0138.docx",
+        "distractor_0052.docx"
+      ],
+      "latency_ms": 31.45,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 35,
+      "category": "paraphrase",
+      "query": "Мы некоммерческая организация — есть ли для нас скидка?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0374.docx",
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0138.docx"
+      ],
+      "latency_ms": 29.51,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 36,
+      "category": "paraphrase",
+      "query": "Do I need to stay online during working hours, and when exactly?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0362.docx",
+      "retrieved_docs": [
+        "distractor_0362.docx",
+        "distractor_0354.docx",
+        "distractor_0236.docx",
+        "distractor_0104.docx",
+        "distractor_0166.docx"
+      ],
+      "latency_ms": 28.56,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 37,
+      "category": "paraphrase",
+      "query": "How far in advance should I request my vacation?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0081.docx",
+      "retrieved_docs": [
+        "distractor_0081.docx",
+        "distractor_0441.docx",
+        "distractor_0237.docx",
+        "distractor_0357.docx",
+        "distractor_0189.docx"
+      ],
+      "latency_ms": 40.17,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 38,
+      "category": "paraphrase",
+      "query": "We are a non-profit organisation — do we get better pricing?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Политика_удалённой_работы.docx"
+      ],
+      "latency_ms": 26.43,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 39,
+      "category": "paraphrase",
+      "query": "Is there a limit on how big my upload can be?",
+      "target_doc": "User_Guide.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0014.docx",
+      "retrieved_docs": [
+        "distractor_0014.docx",
+        "distractor_0052.docx",
+        "distractor_0012.docx",
+        "distractor_0196.docx",
+        "distractor_0374.docx"
+      ],
+      "latency_ms": 28.03,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 40,
+      "category": "cross-lingual",
+      "query": "Какая цена у тарифа Business?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 27.08,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 41,
+      "category": "cross-lingual",
+      "query": "Сколько стоит Enterprise и что в него входит?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 35.42,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 42,
+      "category": "cross-lingual",
+      "query": "Как настроить two-factor authentication?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 2,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "distractor_0106.docx"
+      ],
+      "latency_ms": 23.88,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 43,
+      "category": "cross-lingual",
+      "query": "Что политика говорит про reimbursement интернета?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 2,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx",
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0196.docx"
+      ],
+      "latency_ms": 36.81,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 44,
+      "category": "cross-lingual",
+      "query": "According to the Russian pricing sheet, what does Старт cost?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": null,
+      "top1_doc": "distractor_0495.docx",
+      "retrieved_docs": [
+        "distractor_0495.docx",
+        "distractor_0495.docx",
+        "distractor_0310.docx",
+        "distractor_0032.docx",
+        "distractor_0150.docx"
+      ],
+      "latency_ms": 65.55,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 45,
+      "category": "cross-lingual",
+      "query": "How many vacation days does Политика удалённой работы grant?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "distractor_0069.docx",
+      "retrieved_docs": [
+        "distractor_0069.docx",
+        "distractor_0153.docx",
+        "distractor_0309.docx",
+        "distractor_0105.docx",
+        "distractor_0225.docx"
+      ],
+      "latency_ms": 45.49,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 46,
+      "category": "cross-lingual",
+      "query": "Какие требования к паролю в User Guide?",
+      "target_doc": "User_Guide.pdf",
+      "rank": 1,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 31.2,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 47,
+      "category": "cross-lingual",
+      "query": "Что Remote Work Policy говорит про рабочие часы?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Политика_удалённой_работы.docx",
+        "distractor_0354.docx",
+        "distractor_0382.docx",
+        "distractor_0104.docx"
+      ],
+      "latency_ms": 24.25,
+      "error": null,
+      "strategy": "dense"
+    },
+    {
+      "id": 1,
+      "category": "fact",
+      "query": "Сколько дней в неделю можно работать удалённо?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "distractor_0020.docx",
+        "distractor_0116.docx",
+        "distractor_0068.docx",
+        "distractor_0176.docx"
+      ],
+      "latency_ms": 9.51,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 2,
+      "category": "fact",
+      "query": "Кто согласовывает полностью удалённый формат работы?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "distractor_0162.docx",
+        "distractor_0006.docx",
+        "distractor_0326.docx",
+        "distractor_0016.docx"
+      ],
+      "latency_ms": 8.28,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 3,
+      "category": "fact",
+      "query": "Сколько стоит тариф Старт?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 4.57,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 4,
+      "category": "fact",
+      "query": "Какой самый дорогой тариф и что в него входит?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0068.docx",
+        "distractor_0344.docx",
+        "distractor_0080.docx",
+        "distractor_0116.docx"
+      ],
+      "latency_ms": 8.31,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 5,
+      "category": "fact",
+      "query": "Какая поддержка предусмотрена для корпоративного тарифа?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0036.docx",
+        "distractor_0270.docx",
+        "distractor_0438.docx",
+        "distractor_0236.docx"
+      ],
+      "latency_ms": 9.71,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 6,
+      "category": "fact",
+      "query": "Какие форматы файлов поддерживает импорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf"
+      ],
+      "latency_ms": 9.63,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 7,
+      "category": "fact",
+      "query": "Где в интерфейсе запускается импорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx",
+        "distractor_0080.docx",
+        "distractor_0020.docx"
+      ],
+      "latency_ms": 7.75,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 8,
+      "category": "fact",
+      "query": "Как включить двухфакторную аутентификацию?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf"
+      ],
+      "latency_ms": 7.41,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 9,
+      "category": "fact",
+      "query": "Кому доступен экспорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx"
+      ],
+      "latency_ms": 7.15,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 10,
+      "category": "fact",
+      "query": "How many days per week can employees work remotely?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "distractor_0339.docx",
+        "distractor_0481.docx",
+        "distractor_0463.docx",
+        "distractor_0425.docx"
+      ],
+      "latency_ms": 9.84,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 11,
+      "category": "fact",
+      "query": "Who approves a fully remote arrangement?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "distractor_0279.docx",
+        "distractor_0037.docx",
+        "distractor_0255.docx",
+        "distractor_0135.docx"
+      ],
+      "latency_ms": 6.25,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 12,
+      "category": "fact",
+      "query": "How much does the Business plan cost per month?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "Remote_Work_Policy.docx",
+        "distractor_0321.docx",
+        "distractor_0189.docx",
+        "distractor_0101.docx"
+      ],
+      "latency_ms": 7.6,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 13,
+      "category": "fact",
+      "query": "Which plan includes no user limit?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "distractor_0303.docx"
+      ],
+      "latency_ms": 9.93,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 14,
+      "category": "fact",
+      "query": "What file formats does data import support?",
+      "target_doc": "User_Guide.pdf",
+      "rank": 1,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Pricing_and_Discounts.xlsx",
+        "User_Guide.pdf"
+      ],
+      "latency_ms": 7.0,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 15,
+      "category": "fact",
+      "query": "Where are import errors shown?",
+      "target_doc": "User_Guide.pdf",
+      "rank": 1,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "distractor_0311.docx",
+        "distractor_0203.docx",
+        "distractor_0437.docx",
+        "distractor_0415.docx"
+      ],
+      "latency_ms": 5.82,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 16,
+      "category": "numeric",
+      "query": "В какие часы сотрудник должен быть на связи онлайн?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "distractor_0478.docx",
+        "distractor_0080.docx"
+      ],
+      "latency_ms": 8.43,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 17,
+      "category": "numeric",
+      "query": "Сколько часов длится рабочий день?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx"
+      ],
+      "latency_ms": 6.2,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 18,
+      "category": "numeric",
+      "query": "Какая компенсация за интернет положена удалённым сотрудникам?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0264.docx",
+        "distractor_0080.docx",
+        "distractor_0216.docx"
+      ],
+      "latency_ms": 11.16,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 19,
+      "category": "numeric",
+      "query": "До какого числа подаётся заявка на компенсацию интернета?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "distractor_0478.docx"
+      ],
+      "latency_ms": 7.22,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 20,
+      "category": "numeric",
+      "query": "Сколько календарных дней длится ежегодный оплачиваемый отпуск?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx"
+      ],
+      "latency_ms": 6.74,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 21,
+      "category": "numeric",
+      "query": "За сколько дней до отпуска нужно подать заявление?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0264.docx",
+        "distractor_0080.docx"
+      ],
+      "latency_ms": 8.02,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 22,
+      "category": "numeric",
+      "query": "Сколько пользователей включено в тариф Бизнес?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "distractor_0080.docx",
+        "distractor_0020.docx",
+        "distractor_0116.docx"
+      ],
+      "latency_ms": 4.3,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 23,
+      "category": "numeric",
+      "query": "Какая скидка даётся при оплате за год?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0156.docx",
+        "distractor_0336.docx",
+        "distractor_0012.docx",
+        "distractor_0360.docx"
+      ],
+      "latency_ms": 10.31,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 24,
+      "category": "numeric",
+      "query": "Какой максимальный размер файла для импорта?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "distractor_0036.docx",
+        "distractor_0270.docx",
+        "distractor_0438.docx",
+        "distractor_0236.docx"
+      ],
+      "latency_ms": 6.19,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 25,
+      "category": "numeric",
+      "query": "Через сколько минут простоя завершается сессия?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Политика_удалённой_работы.docx"
+      ],
+      "latency_ms": 5.4,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 26,
+      "category": "numeric",
+      "query": "What are the mandatory online availability hours?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "distractor_0311.docx",
+        "distractor_0415.docx",
+        "distractor_0087.docx",
+        "distractor_0203.docx"
+      ],
+      "latency_ms": 6.12,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 27,
+      "category": "numeric",
+      "query": "How much does the company reimburse for internet?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "distractor_0321.docx",
+        "distractor_0379.docx",
+        "distractor_0069.docx",
+        "distractor_0481.docx"
+      ],
+      "latency_ms": 8.59,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 28,
+      "category": "numeric",
+      "query": "What is the annual paid leave entitlement?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0303.docx",
+        "distractor_0017.docx",
+        "distractor_0101.docx"
+      ],
+      "latency_ms": 7.03,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 29,
+      "category": "numeric",
+      "query": "How many users are included in the Start plan?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "Remote_Work_Policy.docx",
+        "distractor_0311.docx"
+      ],
+      "latency_ms": 6.42,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 30,
+      "category": "numeric",
+      "query": "After how many minutes of inactivity does the session end?",
+      "target_doc": "User_Guide.pdf",
+      "rank": 1,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "distractor_0321.docx",
+        "distractor_0253.docx",
+        "distractor_0189.docx",
+        "distractor_0499.docx"
+      ],
+      "latency_ms": 7.92,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 31,
+      "category": "paraphrase",
+      "query": "Могу ли я работать из дома всю неделю, если договорюсь с руководителем?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "distractor_0028.docx",
+        "distractor_0354.docx",
+        "distractor_0202.docx"
+      ],
+      "latency_ms": 8.51,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 32,
+      "category": "paraphrase",
+      "query": "Что компания предоставляет для работы из дома?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "distractor_0354.docx",
+        "Руководство_пользователя.pdf",
+        "distractor_0028.docx",
+        "distractor_0006.docx"
+      ],
+      "latency_ms": 10.38,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 33,
+      "category": "paraphrase",
+      "query": "Какие требования к паролю при регистрации?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0450.docx",
+      "retrieved_docs": [
+        "distractor_0450.docx",
+        "distractor_0442.docx",
+        "distractor_0032.docx",
+        "distractor_0450.docx",
+        "distractor_0182.docx"
+      ],
+      "latency_ms": 8.19,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 34,
+      "category": "paraphrase",
+      "query": "Планирую оплатить сразу за год — есть ли выгода?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0264.docx",
+        "distractor_0080.docx",
+        "distractor_0216.docx",
+        "distractor_0020.docx"
+      ],
+      "latency_ms": 8.67,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 35,
+      "category": "paraphrase",
+      "query": "Мы некоммерческая организация — есть ли для нас скидка?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0036.docx",
+        "distractor_0270.docx",
+        "distractor_0438.docx",
+        "distractor_0236.docx"
+      ],
+      "latency_ms": 8.67,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 36,
+      "category": "paraphrase",
+      "query": "Do I need to stay online during working hours, and when exactly?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "distractor_0280.docx",
+        "distractor_0040.docx",
+        "distractor_0180.docx",
+        "distractor_0260.docx"
+      ],
+      "latency_ms": 8.51,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 37,
+      "category": "paraphrase",
+      "query": "How far in advance should I request my vacation?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "distractor_0280.docx",
+        "distractor_0040.docx"
+      ],
+      "latency_ms": 5.93,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 38,
+      "category": "paraphrase",
+      "query": "We are a non-profit organisation — do we get better pricing?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0415.docx",
+        "distractor_0213.docx",
+        "distractor_0003.docx",
+        "distractor_0063.docx"
+      ],
+      "latency_ms": 8.87,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 39,
+      "category": "paraphrase",
+      "query": "Is there a limit on how big my upload can be?",
+      "target_doc": "User_Guide.pdf",
+      "rank": 1,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "distractor_0385.docx",
+        "distractor_0371.docx",
+        "distractor_0283.docx",
+        "distractor_0375.docx"
+      ],
+      "latency_ms": 6.94,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 40,
+      "category": "cross-lingual",
+      "query": "Какая цена у тарифа Business?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0408.docx"
+      ],
+      "latency_ms": 4.08,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 41,
+      "category": "cross-lingual",
+      "query": "Сколько стоит Enterprise и что в него входит?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": null,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0068.docx",
+        "distractor_0344.docx",
+        "distractor_0080.docx",
+        "distractor_0116.docx"
+      ],
+      "latency_ms": 7.82,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 42,
+      "category": "cross-lingual",
+      "query": "Как настроить two-factor authentication?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": null,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "distractor_0081.docx",
+        "distractor_0173.docx",
+        "distractor_0215.docx",
+        "distractor_0275.docx"
+      ],
+      "latency_ms": 5.73,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 43,
+      "category": "cross-lingual",
+      "query": "Что политика говорит про reimbursement интернета?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Remote_Work_Policy.docx",
+        "distractor_0162.docx",
+        "distractor_0006.docx",
+        "distractor_0326.docx"
+      ],
+      "latency_ms": 5.0,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 44,
+      "category": "cross-lingual",
+      "query": "According to the Russian pricing sheet, what does Старт cost?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0079.docx",
+        "distractor_0311.docx",
+        "distractor_0303.docx",
+        "distractor_0499.docx"
+      ],
+      "latency_ms": 7.73,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 45,
+      "category": "cross-lingual",
+      "query": "How many vacation days does Политика удалённой работы grant?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 2,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Политика_удалённой_работы.docx",
+        "distractor_0162.docx",
+        "distractor_0006.docx",
+        "distractor_0326.docx"
+      ],
+      "latency_ms": 10.23,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 46,
+      "category": "cross-lingual",
+      "query": "Какие требования к паролю в User Guide?",
+      "target_doc": "User_Guide.pdf",
+      "rank": 1,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "distractor_0032.docx",
+        "distractor_0450.docx"
+      ],
+      "latency_ms": 8.88,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 47,
+      "category": "cross-lingual",
+      "query": "Что Remote Work Policy говорит про рабочие часы?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Политика_удалённой_работы.docx",
+        "distractor_0162.docx",
+        "distractor_0006.docx",
+        "distractor_0326.docx"
+      ],
+      "latency_ms": 8.22,
+      "error": null,
+      "strategy": "bm25"
+    },
+    {
+      "id": 1,
+      "category": "fact",
+      "query": "Сколько дней в неделю можно работать удалённо?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "distractor_0354.docx",
+        "distractor_0382.docx",
+        "distractor_0192.docx",
+        "distractor_0104.docx"
+      ],
+      "latency_ms": 76.03,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 2,
+      "category": "fact",
+      "query": "Кто согласовывает полностью удалённый формат работы?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "distractor_0220.docx",
+      "retrieved_docs": [
+        "distractor_0220.docx",
+        "distractor_0096.docx",
+        "distractor_0310.docx",
+        "distractor_0474.docx",
+        "distractor_0320.docx"
+      ],
+      "latency_ms": 67.77,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 3,
+      "category": "fact",
+      "query": "Сколько стоит тариф Старт?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0438.docx",
+        "distractor_0368.docx"
+      ],
+      "latency_ms": 63.84,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 4,
+      "category": "fact",
+      "query": "Какой самый дорогой тариф и что в него входит?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": null,
+      "top1_doc": "distractor_0162.docx",
+      "retrieved_docs": [
+        "distractor_0162.docx",
+        "distractor_0186.docx",
+        "distractor_0452.docx",
+        "distractor_0198.docx",
+        "distractor_0354.docx"
+      ],
+      "latency_ms": 85.42,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 5,
+      "category": "fact",
+      "query": "Какая поддержка предусмотрена для корпоративного тарифа?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Pricing_and_Discounts.xlsx",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 74.39,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 6,
+      "category": "fact",
+      "query": "Какие форматы файлов поддерживает импорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0078.docx",
+      "retrieved_docs": [
+        "distractor_0078.docx",
+        "distractor_0012.docx",
+        "distractor_0374.docx",
+        "distractor_0096.docx",
+        "distractor_0014.docx"
+      ],
+      "latency_ms": 85.99,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 7,
+      "category": "fact",
+      "query": "Где в интерфейсе запускается импорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "distractor_0078.docx",
+        "distractor_0298.docx"
+      ],
+      "latency_ms": 72.03,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 8,
+      "category": "fact",
+      "query": "Как включить двухфакторную аутентификацию?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "distractor_0106.docx",
+        "distractor_0018.docx"
+      ],
+      "latency_ms": 110.59,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 9,
+      "category": "fact",
+      "query": "Кому доступен экспорт данных?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 1,
+      "top1_doc": "Руководство_пользователя.pdf",
+      "retrieved_docs": [
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "distractor_0374.docx",
+        "distractor_0012.docx"
+      ],
+      "latency_ms": 52.93,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 10,
+      "category": "fact",
+      "query": "How many days per week can employees work remotely?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Политика_удалённой_работы.docx",
+        "distractor_0104.docx",
+        "distractor_0382.docx",
+        "distractor_0192.docx"
+      ],
+      "latency_ms": 66.07,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 11,
+      "category": "fact",
+      "query": "Who approves a fully remote arrangement?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0255.docx",
+      "retrieved_docs": [
+        "distractor_0255.docx",
+        "distractor_0366.docx",
+        "distractor_0291.docx",
+        "distractor_0278.docx",
+        "distractor_0375.docx"
+      ],
+      "latency_ms": 70.6,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 12,
+      "category": "fact",
+      "query": "How much does the Business plan cost per month?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": null,
+      "top1_doc": "distractor_0104.docx",
+      "retrieved_docs": [
+        "distractor_0104.docx",
+        "distractor_0394.docx",
+        "distractor_0316.docx",
+        "distractor_0192.docx",
+        "distractor_0220.docx"
+      ],
+      "latency_ms": 62.3,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 13,
+      "category": "fact",
+      "query": "Which plan includes no user limit?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 75.26,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 14,
+      "category": "fact",
+      "query": "What file formats does data import support?",
+      "target_doc": "User_Guide.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0078.docx",
+      "retrieved_docs": [
+        "distractor_0078.docx",
+        "distractor_0096.docx",
+        "distractor_0012.docx",
+        "distractor_0374.docx",
+        "distractor_0420.docx"
+      ],
+      "latency_ms": 75.46,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 15,
+      "category": "fact",
+      "query": "Where are import errors shown?",
+      "target_doc": "User_Guide.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0050.docx",
+      "retrieved_docs": [
+        "distractor_0050.docx",
+        "distractor_0122.docx",
+        "distractor_0354.docx",
+        "distractor_0338.docx",
+        "distractor_0474.docx"
+      ],
+      "latency_ms": 120.4,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 16,
+      "category": "numeric",
+      "query": "В какие часы сотрудник должен быть на связи онлайн?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "distractor_0362.docx",
+        "distractor_0316.docx"
+      ],
+      "latency_ms": 67.08,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 17,
+      "category": "numeric",
+      "query": "Сколько часов длится рабочий день?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "distractor_0354.docx",
+        "distractor_0382.docx",
+        "distractor_0104.docx",
+        "distractor_0192.docx"
+      ],
+      "latency_ms": 65.92,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 18,
+      "category": "numeric",
+      "query": "Какая компенсация за интернет положена удалённым сотрудникам?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Тарифы_и_скидки.xlsx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 72.86,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 19,
+      "category": "numeric",
+      "query": "До какого числа подаётся заявка на компенсацию интернета?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf"
+      ],
+      "latency_ms": 83.77,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 20,
+      "category": "numeric",
+      "query": "Сколько календарных дней длится ежегодный оплачиваемый отпуск?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "distractor_0236.docx",
+        "distractor_0086.docx",
+        "distractor_0350.docx",
+        "distractor_0362.docx"
+      ],
+      "latency_ms": 127.99,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 21,
+      "category": "numeric",
+      "query": "За сколько дней до отпуска нужно подать заявление?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "distractor_0236.docx",
+      "retrieved_docs": [
+        "distractor_0236.docx",
+        "distractor_0138.docx",
+        "distractor_0316.docx",
+        "distractor_0362.docx",
+        "distractor_0344.docx"
+      ],
+      "latency_ms": 72.46,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 22,
+      "category": "numeric",
+      "query": "Сколько пользователей включено в тариф Бизнес?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 65.44,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 23,
+      "category": "numeric",
+      "query": "Какая скидка даётся при оплате за год?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0196.docx",
+        "distractor_0078.docx",
+        "Политика_удалённой_работы.docx"
+      ],
+      "latency_ms": 78.38,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 24,
+      "category": "numeric",
+      "query": "Какой максимальный размер файла для импорта?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0374.docx",
+      "retrieved_docs": [
+        "distractor_0374.docx",
+        "distractor_0240.docx",
+        "distractor_0138.docx",
+        "distractor_0096.docx",
+        "distractor_0078.docx"
+      ],
+      "latency_ms": 84.97,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 25,
+      "category": "numeric",
+      "query": "Через сколько минут простоя завершается сессия?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0382.docx",
+      "retrieved_docs": [
+        "distractor_0382.docx",
+        "distractor_0320.docx",
+        "distractor_0192.docx",
+        "distractor_0362.docx",
+        "distractor_0232.docx"
+      ],
+      "latency_ms": 82.6,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 26,
+      "category": "numeric",
+      "query": "What are the mandatory online availability hours?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0362.docx",
+      "retrieved_docs": [
+        "distractor_0362.docx",
+        "distractor_0354.docx",
+        "distractor_0420.docx",
+        "distractor_0236.docx",
+        "distractor_0316.docx"
+      ],
+      "latency_ms": 73.3,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 27,
+      "category": "numeric",
+      "query": "How much does the company reimburse for internet?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 79.58,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 28,
+      "category": "numeric",
+      "query": "What is the annual paid leave entitlement?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0426.docx",
+      "retrieved_docs": [
+        "distractor_0426.docx",
+        "distractor_0048.docx",
+        "distractor_0474.docx",
+        "distractor_0056.docx",
+        "distractor_0354.docx"
+      ],
+      "latency_ms": 75.29,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 29,
+      "category": "numeric",
+      "query": "How many users are included in the Start plan?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 80.96,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 30,
+      "category": "numeric",
+      "query": "After how many minutes of inactivity does the session end?",
+      "target_doc": "User_Guide.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0278.docx",
+      "retrieved_docs": [
+        "distractor_0278.docx",
+        "distractor_0366.docx",
+        "distractor_0382.docx",
+        "distractor_0236.docx",
+        "distractor_0104.docx"
+      ],
+      "latency_ms": 88.34,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 31,
+      "category": "paraphrase",
+      "query": "Могу ли я работать из дома всю неделю, если договорюсь с руководителем?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "distractor_0048.docx",
+        "distractor_0032.docx",
+        "distractor_0158.docx",
+        "distractor_0166.docx"
+      ],
+      "latency_ms": 81.19,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 32,
+      "category": "paraphrase",
+      "query": "Что компания предоставляет для работы из дома?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": null,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0220.docx",
+        "distractor_0362.docx",
+        "distractor_0014.docx"
+      ],
+      "latency_ms": 111.18,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 33,
+      "category": "paraphrase",
+      "query": "Какие требования к паролю при регистрации?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 3,
+      "top1_doc": "distractor_0424.docx",
+      "retrieved_docs": [
+        "distractor_0424.docx",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf"
+      ],
+      "latency_ms": 98.85,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 34,
+      "category": "paraphrase",
+      "query": "Планирую оплатить сразу за год — есть ли выгода?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0032.docx",
+        "distractor_0410.docx",
+        "distractor_0352.docx",
+        "distractor_0436.docx"
+      ],
+      "latency_ms": 78.33,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 35,
+      "category": "paraphrase",
+      "query": "Мы некоммерческая организация — есть ли для нас скидка?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "distractor_0424.docx",
+        "distractor_0374.docx",
+        "Тарифы_и_скидки.xlsx"
+      ],
+      "latency_ms": 155.37,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 36,
+      "category": "paraphrase",
+      "query": "Do I need to stay online during working hours, and when exactly?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "distractor_0362.docx",
+      "retrieved_docs": [
+        "distractor_0362.docx",
+        "distractor_0354.docx",
+        "distractor_0236.docx",
+        "distractor_0104.docx",
+        "distractor_0166.docx"
+      ],
+      "latency_ms": 134.16,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 37,
+      "category": "paraphrase",
+      "query": "How far in advance should I request my vacation?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": null,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0081.docx",
+        "distractor_0441.docx",
+        "distractor_0237.docx",
+        "distractor_0357.docx"
+      ],
+      "latency_ms": 68.68,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 38,
+      "category": "paraphrase",
+      "query": "We are a non-profit organisation — do we get better pricing?",
+      "target_doc": "Pricing_and_Discounts.xlsx",
+      "rank": 1,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Политика_удалённой_работы.docx"
+      ],
+      "latency_ms": 267.94,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 39,
+      "category": "paraphrase",
+      "query": "Is there a limit on how big my upload can be?",
+      "target_doc": "User_Guide.pdf",
+      "rank": null,
+      "top1_doc": "distractor_0014.docx",
+      "retrieved_docs": [
+        "distractor_0014.docx",
+        "distractor_0052.docx",
+        "distractor_0012.docx",
+        "distractor_0196.docx",
+        "distractor_0374.docx"
+      ],
+      "latency_ms": 108.44,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 40,
+      "category": "cross-lingual",
+      "query": "Какая цена у тарифа Business?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 1,
+      "top1_doc": "Тарифы_и_скидки.xlsx",
+      "retrieved_docs": [
+        "Тарифы_и_скидки.xlsx",
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 75.22,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 41,
+      "category": "cross-lingual",
+      "query": "Сколько стоит Enterprise и что в него входит?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": 2,
+      "top1_doc": "Pricing_and_Discounts.xlsx",
+      "retrieved_docs": [
+        "Pricing_and_Discounts.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 174.06,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 42,
+      "category": "cross-lingual",
+      "query": "Как настроить two-factor authentication?",
+      "target_doc": "Руководство_пользователя.pdf",
+      "rank": 2,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "User_Guide.pdf",
+        "distractor_0106.docx"
+      ],
+      "latency_ms": 100.91,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 43,
+      "category": "cross-lingual",
+      "query": "Что политика говорит про reimbursement интернета?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 1,
+      "top1_doc": "Политика_удалённой_работы.docx",
+      "retrieved_docs": [
+        "Политика_удалённой_работы.docx",
+        "Руководство_пользователя.pdf",
+        "Тарифы_и_скидки.xlsx",
+        "Тарифы_и_скидки.xlsx",
+        "distractor_0196.docx"
+      ],
+      "latency_ms": 94.45,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 44,
+      "category": "cross-lingual",
+      "query": "According to the Russian pricing sheet, what does Старт cost?",
+      "target_doc": "Тарифы_и_скидки.xlsx",
+      "rank": null,
+      "top1_doc": "distractor_0339.docx",
+      "retrieved_docs": [
+        "distractor_0339.docx",
+        "distractor_0399.docx",
+        "distractor_0495.docx",
+        "distractor_0123.docx",
+        "distractor_0159.docx"
+      ],
+      "latency_ms": 76.1,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 45,
+      "category": "cross-lingual",
+      "query": "How many vacation days does Политика удалённой работы grant?",
+      "target_doc": "Политика_удалённой_работы.docx",
+      "rank": 2,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Политика_удалённой_работы.docx",
+        "distractor_0069.docx",
+        "distractor_0153.docx",
+        "distractor_0309.docx"
+      ],
+      "latency_ms": 95.83,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 46,
+      "category": "cross-lingual",
+      "query": "Какие требования к паролю в User Guide?",
+      "target_doc": "User_Guide.pdf",
+      "rank": 1,
+      "top1_doc": "User_Guide.pdf",
+      "retrieved_docs": [
+        "User_Guide.pdf",
+        "User_Guide.pdf",
+        "Руководство_пользователя.pdf",
+        "Руководство_пользователя.pdf",
+        "Pricing_and_Discounts.xlsx"
+      ],
+      "latency_ms": 81.74,
+      "error": null,
+      "strategy": "hybrid"
+    },
+    {
+      "id": 47,
+      "category": "cross-lingual",
+      "query": "Что Remote Work Policy говорит про рабочие часы?",
+      "target_doc": "Remote_Work_Policy.docx",
+      "rank": 1,
+      "top1_doc": "Remote_Work_Policy.docx",
+      "retrieved_docs": [
+        "Remote_Work_Policy.docx",
+        "Политика_удалённой_работы.docx",
+        "distractor_0004.docx",
+        "distractor_0192.docx",
+        "distractor_0326.docx"
+      ],
+      "latency_ms": 65.65,
+      "error": null,
+      "strategy": "hybrid"
+    }
+  ],
+  "env": {
+    "golden_set_sha256": {
+      "golden_answers.json": "bc5cb19b89fe59e9",
+      "golden_answers_v2.json": "4f5d16c2dce5c0cb",
+      "golden_retrieval.json": "7db74f4beec9ddf9"
+    },
+    "dependencies": {
+      "python": "3.13.5",
+      "platform": "macOS-10.16-x86_64-i386-64bit-Mach-O",
+      "fastembed": "0.5.1",
+      "chromadb": "0.5.23",
+      "rank-bm25": "0.2.2",
+      "tiktoken": "0.8.0",
+      "openai": "1.59.6",
+      "anthropic": "0.42.0",
+      "httpx": "0.28.1",
+      "pydantic": "2.10.4",
+      "fastapi": "0.115.6",
+      "psutil": "7.2.2"
+    },
+    "corpus": {
+      "demo_docs": 6,
+      "distractor_docs": 500,
+      "distractor_seed": 0,
+      "distractor_failed": 0,
+      "chunks": 1621
+    },
+    "system": {
+      "loadavg": [
+        30.65,
+        35.02,
+        25.88
+      ],
+      "swap_used_mb": 29264.88,
+      "note": "замеры на нагруженной машине — latency не сравнивать с эталоном"
+    }
+  }
+}
