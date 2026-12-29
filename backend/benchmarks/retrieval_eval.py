@@ -55,6 +55,9 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--repeats", type=int, default=1, help="повторов на запрос (latency усредняется)")
     p.add_argument("--warmup", type=int, default=1, help="прогревочных запросов перед замером (не входят в метрики)")
     p.add_argument("--limit", type=int, default=0, help="ограничить число вопросов")
+    p.add_argument("--distractors", type=int, default=0,
+                   help="сколько нерелевантных документов добавить в корпус (Stage 11)")
+    p.add_argument("--seed", type=int, default=0, help="seed генератора дистракторов")
     p.add_argument("--no-json", action="store_true", help="не сохранять JSON/CSV в results/")
     p.add_argument("--label", default="", help="метка запуска в имени файла результатов")
     return p.parse_args()
@@ -292,6 +295,72 @@ def print_report(results: list[dict]) -> None:
                 print(f"  rank {m['rank'] or '—'}: {m['query'][:70]} → {m['top1_doc']}")
 
 
+def ingest_distractors(paths: list[Path]) -> tuple[int, int]:
+    """Индексирует дистракторы продовым путём приёмки (workspace default).
+
+    Возвращает (indexed, failed); статус каждого не-готового — в stdout.
+    """
+    import mimetypes
+
+    from app.config import get_settings
+    from app.core.ingestion import ingest_document
+    from app.db.models import Document
+    from app.db.session import SessionLocal
+
+    settings = get_settings()
+    db = SessionLocal()
+    indexed = 0
+    try:
+        for path in paths:
+            doc = Document(
+                filename=path.name,
+                content_type=mimetypes.guess_type(path.name)[0] or "application/octet-stream",
+                category="Distractor",
+                status="processing",
+                workspace_id="default",
+            )
+            db.add(doc)
+            db.commit()
+            db.refresh(doc)
+            dest = settings.upload_dir / f"{doc.id}{path.suffix.lower()}"
+            dest.write_bytes(path.read_bytes())
+            doc.size_bytes = dest.stat().st_size
+            db.add(doc)
+            db.commit()
+            ingest_document(db, doc, dest)
+            if doc.status == "ready":
+                indexed += 1
+            else:
+                print(f"  !! {path.name}: status={doc.status} error={(doc.error or '')[:120]}")
+        return indexed, len(paths) - indexed
+    finally:
+        db.close()
+
+
+def _swap_used_mb() -> float | None:
+    """Используемый swap в МБ: macOS (sysctl) или Linux (/proc/meminfo)."""
+    import re
+    import subprocess
+
+    try:
+        out = subprocess.run(["sysctl", "-n", "vm.swapusage"], capture_output=True,
+                             text=True, timeout=5).stdout
+        m = re.search(r"used = ([\d.]+)M", out)
+        if m:
+            return float(m.group(1))
+    except Exception:  # noqa: BLE001 — не macOS
+        pass
+    try:
+        meminfo = Path("/proc/meminfo").read_text()
+        total = re.search(r"SwapTotal:\s+(\d+) kB", meminfo)
+        free = re.search(r"SwapFree:\s+(\d+) kB", meminfo)
+        if total and free:
+            return (int(total.group(1)) - int(free.group(1))) / 1024
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def main() -> None:
     args = parse_args()
     strategies = list(STRATEGIES) if args.strategy == "all" else [args.strategy]
@@ -307,6 +376,30 @@ def main() -> None:
     print("Индексация демо-пака с нуля…")
     build_index()
 
+    # --- Stage 11: корпус с дистракторами ---
+    corpus_env = {"demo_docs": 6, "distractor_docs": 0, "distractor_seed": args.seed}
+    if args.distractors:
+        from benchmarks.distractors import make_distractor_docs
+
+        print(f"Генерирую и индексирую {args.distractors} дистракторов (seed={args.seed})…")
+        paths = make_distractor_docs(args.distractors, args.seed, EVAL_DIR / "distractors")
+        indexed, failed = ingest_distractors(paths)
+        print(f"Дистракторы: indexed={indexed}, failed={failed}")
+        corpus_env["distractor_docs"] = indexed
+        corpus_env["distractor_failed"] = failed
+
+    from app.core import vectorstore
+
+    corpus_env["chunks"] = vectorstore._collection().count()
+    import os as _os
+
+    system_env = {
+        "loadavg": [round(x, 2) for x in _os.getloadavg()],
+        "swap_used_mb": _swap_used_mb(),
+        "note": "замеры на нагруженной машине — latency не сравнивать с эталоном",
+    }
+    print(f"Корпус: {corpus_env['chunks']} чанков | loadavg={system_env['loadavg']}")
+
     all_results: list[dict] = []
     for s in strategies:
         force_strategy_env(s)
@@ -320,7 +413,14 @@ def main() -> None:
     print_report(all_results)
 
     if not args.no_json:
-        from benchmarks.metrics import command_line, git_commit, iso_utc, save_results
+        from benchmarks.metrics import (
+            command_line,
+            dependency_versions,
+            git_commit,
+            golden_set_hash,
+            iso_utc,
+            save_results,
+        )
 
         payload = {
             "benchmark": "retrieval_eval",
@@ -329,7 +429,8 @@ def main() -> None:
             "command": command_line(),
             "golden_set": golden["name"],
             "golden_set_version": golden.get("provenance"),
-            "corpus": "backend/samples (6 files)",
+            "corpus": "backend/samples (6 files)" if not args.distractors
+                      else f"backend/samples (6 files) + {corpus_env['distractor_docs']} distractors",
             "embedding_model": active_model_name(),
             "chunking": {"chunk_size": 800, "chunk_overlap": 120, "tokenizer": "cl100k_base"},
             "top_k": args.top_k,
@@ -343,6 +444,13 @@ def main() -> None:
                 for r in all_results
                 for row in r["rows"]
             ],
+            # Stage 11: полный env-блок (setdefault в save_results сохранит его).
+            "env": {
+                "golden_set_sha256": golden_set_hash(),
+                "dependencies": dependency_versions(),
+                "corpus": corpus_env,
+                "system": system_env,
+            },
         }
         label = f"_{args.label}" if args.label else ""
         paths = save_results(payload, f"retrieval_{args.strategy}{label}")
