@@ -40,6 +40,19 @@ COPY --from=frontend /fe/dist ./static
 
 # Persistent data (uploads, chroma, sqlite). Ephemeral without a mounted disk.
 VOLUME ["/app/data"]
+
+# Non-root runtime (Stage 14.5). HOME нужен fastembed для кэша модели
+# (~120 МБ при первом документе); /app/data принадлежит пользователю — там
+# живут загрузки, Chroma и SQLite.
+RUN useradd --create-home appuser \
+    && mkdir -p /app/data \
+    && chown -R appuser:appuser /app/data
+USER appuser
+
+# Liveness-проба контейнера (глубокая проверка зависимостей — GET /api/ready).
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=3 \
+    CMD python -c "import os,sys,urllib.request; r=urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','7860')+'/api/health', timeout=4); sys.exit(0 if r.status==200 else 1)"
+
 # 7860 — порт по умолчанию для Hugging Face Spaces (совпадает с app_port в README).
 EXPOSE 7860
 

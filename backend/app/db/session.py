@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.config import get_settings
@@ -14,6 +14,28 @@ engine = create_engine(
     settings.database_url,
     connect_args={"check_same_thread": False},  # needed for SQLite + FastAPI
 )
+
+
+@event.listens_for(engine, "connect")
+def _sqlite_pragmas(dbapi_connection, connection_record):
+    """PRAGMA на каждое соединение (Stage 14.4, только sqlite://).
+
+    WAL — конкурентные чтение и запись без 'database is locked';
+    busy_timeout — ждём lock до 5 с вместо мгновенной ошибки;
+    foreign_keys — enforce внешних ключей (SQLite по умолчанию выключен).
+    journal_mode персистентен на уровне файла БД, остальные — на соединение.
+    """
+    if not settings.database_url.startswith("sqlite"):
+        return
+    cursor = dbapi_connection.cursor()
+    try:
+        cursor.execute("PRAGMA journal_mode=WAL")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        cursor.execute("PRAGMA foreign_keys=ON")
+    finally:
+        cursor.close()
+
+
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 

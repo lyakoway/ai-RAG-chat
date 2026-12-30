@@ -1,16 +1,18 @@
 """FastAPI application entrypoint."""
 from __future__ import annotations
 
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import chat, conversations, documents, models, search
+from app.api.routes import chat, conversations, documents, models, ops, search
 from app.config import get_settings
 from app.db.session import init_db
+from app.metrics import observe_request
 
 settings = get_settings()
 
@@ -22,6 +24,20 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title=settings.app_name, version="1.0.0", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def http_metrics(request: Request, call_next):
+    """Stage 14.2: счётчик и гистограмма latency на каждый запрос. Имя
+    маршрута — шаблон из scope["route"].path (не URL с id); сам /api/metrics
+    не учитывается, чтобы скрейп не раздувал свои же данные."""
+    started = time.perf_counter()
+    response = await call_next(request)
+    route = getattr(request.scope.get("route"), "path", None) or "unmatched"
+    if route != "/api/metrics":
+        observe_request(route, response.status_code, time.perf_counter() - started)
+    return response
+
 
 app.add_middleware(
     CORSMiddleware,
@@ -37,6 +53,7 @@ app.include_router(conversations.router)
 app.include_router(conversations.feedback_router)
 app.include_router(models.router)
 app.include_router(search.router)
+app.include_router(ops.router)
 
 
 @app.get("/api/health")
