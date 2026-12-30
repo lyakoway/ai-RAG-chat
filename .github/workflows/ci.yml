@@ -38,6 +38,10 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
+      - name: Lint (oxlint)
+        run: npm run lint
+      - name: Unit tests (vitest)
+        run: npm test
       - run: npm run build
       # The template is rendered by the nginx image entrypoint exactly as in
       # frontend/Dockerfile (envsubst filtered to BACKEND_HOSTPORT), then checked
