@@ -2,7 +2,8 @@ import { IconChat, IconGlobe, IconMoon, IconPlus, IconSpark, IconSun, IconTrash 
 import { AnalyticsEvent, trackEvent } from '../lib/analytics'
 import { useSwipeDismiss } from '../hooks/useSwipeDismiss'
 import { Filters } from './Filters'
-import { useI18n, type TKey } from '../lib/i18n'
+import { useI18n } from '../lib/i18n'
+import type { TKey } from '../lib/translations'
 import type { ChatMode, Conversation, ModelInfo } from '../lib/types'
 
 interface Props {

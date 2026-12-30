@@ -66,7 +66,7 @@ export function useSpeechRecognition(lang: 'ru' | 'en') {
     recRef.current = rec
     rec.start()
     setListening(true)
-  }, [supported, lang, listening])
+  }, [supported, lang])
 
   const stop = useCallback(() => {
     recRef.current?.stop()
