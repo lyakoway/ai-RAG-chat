@@ -43,7 +43,7 @@ workspace-scoped SQL (documents, conversations) ← citations + answer eval ← 
   no-op) — [ADR-003](docs/adr/ADR-003-workspace-isolation.md).
 - Negative control on live GLM-5.3-flash: ws_a chat does not cite the ws_b
   fact; ws_b chat cites its own.
-- 392 tests; known rejected optimizations documented with evidence —
+- 400 tests; known rejected optimizations documented with evidence —
   [docs/report-mws-ai.md](docs/report-mws-ai.md) §8.
 
 ### 🔗 Live demo → **https://lyakoway-rag-chat.hf.space**
@@ -70,7 +70,8 @@ idle takes ~50 s to wake up.</sub>
 | Cost per question · GLM-5.3-flash        | ≈ $0.0002 measured (~5,000 questions per $1) |
 | Vector search via API · p50              | 18 ms                      |
 | Demo pack indexing · 6 files → 12 chunks | 0.7 s                      |
-| pytest tests + CI                        | 392 (153 app + 239 other)   |
+| pytest tests + CI                        | 400 (153 app + 247 other)   |
+| Hybrid Recall@3 · 500 irrelevant docs    | **95.7%** (was 61.7% — ADR-005) |
 
 ## What the project is for
 
@@ -145,7 +146,7 @@ lost, and a model default set by latency — not by a tutorial.
 | **Default model**  | GLM-5.3-flash · TTFT ~2.5–3.0 s                 | **Shipped:** GLM-4.5-flash sits at 25–50 s on the same pipeline, the pipeline itself adds <1% |
 | Held-out retrieval | Recall@1 87.2% · Recall@3 97.9%                 | Supporting number on the public pack. Mixed-language queries are still open                  |
 | Answer judge       | 5.0/5 on three axes, same model family          | Supporting only. A strict eval needs an independent judge or a human                         |
-| Reliability        | 392 pytest tests + CI                           | Critical paths (errors, empty docs, agent loops) are under automated tests                   |
+| Reliability        | 400 pytest tests + CI                           | Critical paths (errors, empty docs, agent loops) are under automated tests                   |
 
 Bold rows are keep / reject decisions. The absolute scores below them are
 supporting measurements, not headline claims.
@@ -169,7 +170,7 @@ supporting measurements, not headline claims.
    no prompts, answers, filenames or keys in logs).
 5. **Reproducible quality** — tests, CI, isolated eval environment and
    regression control: the eval index is rebuilt from scratch on every run.
-   392 pytest tests + GitHub Actions.
+   400 pytest tests + GitHub Actions.
 
 ## Architecture
 
@@ -230,7 +231,7 @@ supporting measurements, not headline claims.
   (`{"event": "chat_request", ...}`) with p50/p95 summaries via
   `benchmarks/log_report.py`. SQLite runs in WAL mode with a 5 s busy
   timeout and foreign keys enforced.
-- **Testing** — 392 pytest tests (app + benchmark tools): RAG pipeline · hybrid
+- **Testing** — 400 pytest tests (app + benchmark tools): RAG pipeline · hybrid
   retrieval · document parsing · citations · API/SSE · error handling ·
   benchmark metrics and deterministic answer checks. CI on GitHub Actions.
 - **Reproducibility** — the evaluation index is rebuilt from scratch on every
@@ -421,7 +422,7 @@ paraphrase-multilingual-MiniLM):
 | Configuration                        | Recall@1  | Recall@3 | MRR@5     | Latency    |
 | ------------------------------------ | --------- | -------- | --------- | ---------- |
 | Vector search                        | 53.2%     | 91.5%    | 0.727     | 11 ms      |
-| **Hybrid BM25 + RRF (default)**      | **87.2%** | 97.9%    | **0.926** | 17 ms      |
+| **Hybrid BM25 + RRF (default)**      | **87.2%** | 97.9%    | **0.9255** | 17 ms      |
 | Hybrid + reranker (re-measured 2026-11) | 61.7%     | 63.8%    | 0.683     | +6.7 s rerank p50 |
 
 <sub>Rerank latency config: CPU (no GPU), fastembed TextCrossEncoder,
@@ -571,7 +572,7 @@ dashboard variables on Render, shell variables for Docker):
 
 ## Tests
 
-The backend is covered with **392 pytest tests**: 153 app tests (parsers
+The backend is covered with **400 pytest tests**: 153 app tests (parsers
 (PDF/DOCX/XLSX), chunking, language detection (RU/EN/中文/日本語/한국어), RAG
 pipeline and hybrid retrieval, citations / source mapping, the agent tool loop
 (fake providers), API/SSE flows, input limits, model availability and error handling) + 233 benchmark-tool, launch-smoke,
@@ -627,6 +628,9 @@ CI (GitHub Actions) runs four jobs on every push:
   flash. The parameters apply once, get saved and are then removed from the
   URL — the in-app switchers take over. Handy for sharing a pre-configured
   link.
+- **Interview cheat-sheet.** [presentation.md](presentation.md) — the
+  talk-track with the measured numbers; its claims are audited against the
+  same artifacts (`docs/claims.json`).
 - **Single process only.** Rate limits, the BM25 cache, metrics and several
   `lru_cache`s live in process memory: `WEB_CONCURRENCY` and `--workers > 1`
   are not supported (each worker would keep its own counters and index).

@@ -7,6 +7,28 @@ commands only. All eval/benchmark commands run from `backend/` with
 app's strict mode requires `WORKSPACE_TOKENS` and fails fast without it — that
 is by design, not an error).
 
+## 10. Stages 10–16 tools (confidence intervals, scale, ops, doc audit)
+
+```bash
+cd backend
+# Wilson CI for any artifact share (decision D7):
+.venv/bin/python benchmarks/ci.py \
+  --artifact ../results/20261027_115117_retrieval_all_p99.json --strategy hybrid --k 1
+# Retrieval at scale: distractor corpus + before/after tables (ADR-005):
+WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/retrieval_eval.py \
+  --strategy all --repeats 3 --distractors 500 --label scale_500
+WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/scale_report.py
+# Chat-log latency summary (reads {"event": "chat_request"} JSON lines):
+.venv/bin/python benchmarks/log_report.py --file server.log
+# Document-vs-artifact number audit (docs/claims.json; exit 1 on any mismatch):
+.venv/bin/python benchmarks/doc_audit.py
+# Ops endpoints of the running app: /api/ready, /api/metrics (Prometheus text).
+# Injection harness (the gate run is blocked on the Z.ai balance — see the roadmap):
+WORKSPACE_AUTH_MODE=demo ZAI_API_KEY=... .venv/bin/python benchmarks/answer_eval.py \
+  --model zai:glm-5.3-flash --prompt-variant v0 --golden golden_injection.json \
+  --injection --no-judge --label injection_v0_r1
+```
+
 ## 1. Installation
 
 ```bash
@@ -37,10 +59,10 @@ Demo documents: `curl -X POST http://localhost:8000/api/documents/demo`.
 
 ```bash
 cd backend
-.venv/bin/pytest -q                # full suite (392; no network)
+.venv/bin/pytest -q                # full suite (400; no network)
 ```
 
-Result: `392 passed`. No live-API tests in the suite (the `live` marker in
+Result: `400 passed`. No live-API tests in the suite (the `live` marker in
 pytest.ini is reserved and excluded by default: `-m 'not live'`).
 
 ## 4. Retrieval evaluation (dense / bm25 / hybrid)
@@ -199,6 +221,28 @@ negative control — `tests/test_chroma_isolation.py::TestChatContextScoped`.
 strict-режим приложения требует `WORKSPACE_TOKENS` и падает на старте без него —
 это fail fast, не ошибка).
 
+## 10. Инструменты этапов 10–16 (интервалы, масштаб, ops, аудит документов)
+
+```bash
+cd backend
+# Интервал Wilson для любой доли из артефакта (решение D7):
+.venv/bin/python benchmarks/ci.py \
+  --artifact ../results/20261027_115117_retrieval_all_p99.json --strategy hybrid --k 1
+# Retrieval в масштабе: корпус с дистракторами + таблицы до/после (ADR-005):
+WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/retrieval_eval.py \
+  --strategy all --repeats 3 --distractors 500 --label scale_500
+WORKSPACE_AUTH_MODE=demo .venv/bin/python benchmarks/scale_report.py
+# Сводка латентности по логам чата (строки {"event": "chat_request"}):
+.venv/bin/python benchmarks/log_report.py --file server.log
+# Аудит чисел документов по артефактам (docs/claims.json; exit 1 при расхождении):
+.venv/bin/python benchmarks/doc_audit.py
+# Ops-эндпоинты работающего приложения: /api/ready, /api/metrics (текст Prometheus).
+# Injection-харнесс (gate ждёт баланс Z.ai — см. роадмап):
+WORKSPACE_AUTH_MODE=demo ZAI_API_KEY=... .venv/bin/python benchmarks/answer_eval.py \
+  --model zai:glm-5.3-flash --prompt-variant v0 --golden golden_injection.json \
+  --injection --no-judge --label injection_v0_r1
+```
+
 ## 1. Установка
 
 ```bash
@@ -229,10 +273,10 @@ WORKSPACE_AUTH_MODE=demo .venv/bin/uvicorn app.main:app --reload --port 8000
 
 ```bash
 cd backend
-.venv/bin/pytest -q                # полный suite (392; сеть не нужна)
+.venv/bin/pytest -q                # полный suite (400; сеть не нужна)
 ```
 
-Результат: `392 passed`. Live-API тестов в suite нет (маркер `live` в
+Результат: `400 passed`. Live-API тестов в suite нет (маркер `live` в
 pytest.ini зарезервирован и исключён по умолчанию: `-m 'not live'`).
 
 ## 4. Retrieval evaluation (dense / bm25 / hybrid)
