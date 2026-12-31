@@ -210,7 +210,10 @@ def save_results(payload: dict, name: str, fmt: list[str] | None = None,
                     keys.append(k)
         p = results_dir / f"{stamp}_{name}.csv"
         with p.open("w", newline="", encoding="utf-8") as f:
-            writer = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore")
+            # lineterminator="\n" (Stage 16.3): Windows-CRLF в артефактах давал
+            # предупреждения git при коммитах результатов.
+            writer = csv.DictWriter(f, fieldnames=keys, extrasaction="ignore",
+                                    lineterminator="\n")
             writer.writeheader()
             writer.writerows(rows)
         paths["csv"] = str(p)

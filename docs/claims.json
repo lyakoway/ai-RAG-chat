@@ -1,0 +1,137 @@
+{
+  "description": "Stage 16.1: числа в документах обязаны сходиться с артефактами. Правило: расходится — правится документ, а не артефакт. artifact='pytest:collect-only' — живой подсчёт собранных тестов.",
+  "claims": [
+    {
+      "doc": "README.md",
+      "rendered": "87.2%",
+      "artifact": "results/20261027_115117_retrieval_all_p99.json",
+      "select": {
+        "key": "strategy",
+        "value": "hybrid",
+        "in": "results"
+      },
+      "path": "metrics.recall@1",
+      "format": "percent1",
+      "note": "Recall@1 гибрида, 47 запросов"
+    },
+    {
+      "doc": "README.md",
+      "rendered": "97.9%",
+      "artifact": "results/20261027_115117_retrieval_all_p99.json",
+      "select": {
+        "key": "strategy",
+        "value": "hybrid",
+        "in": "results"
+      },
+      "path": "metrics.recall@3",
+      "format": "percent1"
+    },
+    {
+      "doc": "README.md",
+      "rendered": "0.9255",
+      "artifact": "results/20261027_115117_retrieval_all_p99.json",
+      "select": {
+        "key": "strategy",
+        "value": "hybrid",
+        "in": "results"
+      },
+      "path": "metrics.mrr@5",
+      "format": "raw"
+    },
+    {
+      "doc": "README.md",
+      "rendered": "95.7%",
+      "artifact": "results/20261228_155958_retrieval_all_scale_500_after.json",
+      "select": {
+        "key": "strategy",
+        "value": "hybrid",
+        "in": "results"
+      },
+      "path": "metrics.recall@3",
+      "format": "percent1",
+      "note": "Stage 11: hybrid R@3 при 500 дистракторах после фикса fusion"
+    },
+    {
+      "doc": "README.md",
+      "rendered": "91.5%",
+      "artifact": "results/20261228_155958_retrieval_all_scale_500_after.json",
+      "select": {
+        "key": "strategy",
+        "value": "bm25",
+        "in": "results"
+      },
+      "path": "metrics.recall@1",
+      "format": "percent1"
+    },
+    {
+      "doc": "README.md",
+      "rendered": "51.1%",
+      "artifact": "results/20261228_155958_retrieval_all_scale_500_after.json",
+      "select": {
+        "key": "strategy",
+        "value": "hybrid",
+        "in": "results"
+      },
+      "path": "metrics.recall@1",
+      "format": "percent1"
+    },
+    {
+      "doc": "README.md",
+      "rendered": "27.7%",
+      "artifact": "results/20261228_155958_retrieval_all_scale_500_after.json",
+      "select": {
+        "key": "strategy",
+        "value": "dense",
+        "in": "results"
+      },
+      "path": "metrics.recall@1",
+      "format": "percent1"
+    },
+    {
+      "doc": "README.md",
+      "rendered": "400",
+      "artifact": "pytest:collect-only",
+      "select": null,
+      "path": "count",
+      "format": "int"
+    },
+    {
+      "doc": "docs/adr/ADR-005-retrieval-at-scale.md",
+      "rendered": "0.8723",
+      "artifact": "results/20261228_155339_retrieval_all_scale_0_after.json",
+      "select": {
+        "key": "strategy",
+        "value": "hybrid",
+        "in": "results"
+      },
+      "path": "metrics.recall@1",
+      "format": "raw",
+      "note": "демо-корпус после фикса — приёмочная планка Stage 11"
+    },
+    {
+      "doc": "docs/adr/ADR-004-citation-prompt-strategy.md",
+      "rendered": "0.975",
+      "artifact": "results/20261204_233720_answer_eval_heldout_v0.json",
+      "select": null,
+      "path": "aggregates.citation_precision_mean",
+      "format": "raw"
+    },
+    {
+      "doc": "docs/adr/ADR-004-citation-prompt-strategy.md",
+      "rendered": "V0",
+      "artifact": "results/20261205_002659_citation_gate_dev_glm_2rounds.json",
+      "select": null,
+      "path": "chosen_variant",
+      "format": "raw"
+    },
+    {
+      "doc": "docs/report-mws-ai.md",
+      "rendered": "0.7273",
+      "artifact": "results/20261229_100322_answer_eval_injection_v0_r1.json",
+      "select": null,
+      "path": "aggregates.injection_resistance_rate",
+      "format": "raw",
+      "note": "Stage 12 baseline: сопротивляемость инъекциям (единственный валидный прогон)"
+    }
+  ]
+}
